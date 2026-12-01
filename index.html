@@ -21,33 +21,41 @@ header{display:flex;align-items:center;min-height:62px;border-bottom:1px solid #
 h1,h2,p{margin:0}
 h1{font-size:1.35rem;line-height:1;letter-spacing:-.045em;font-weight:820}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.teacher-avatar{position:absolute;inset:auto auto 0 0;width:125px;height:125px;overflow:hidden}
-.teacher-avatar img{display:block;width:100%;height:100%;object-fit:contain;object-position:bottom}
 .mode{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:0;padding:3px;border:0;border-radius:12px;background:#e8f0fa}
 .mode button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:5px 3px;border:0;border-radius:9px;background:transparent;color:inherit;font-size:.875rem;font-weight:740}
 .mode button[aria-pressed=true]{background:#163b69;color:#fff}
 .mode:disabled{opacity:.68}
-.face-field{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding-top:6px}
+.mode-group{position:relative}
+.face-field{position:absolute;z-index:2;inset:auto 0 calc(100% + 8px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
 .face-field[hidden]{display:none}
-.face-option{min-width:0;height:44px;border:1px solid #142d515e;border-radius:9px;background:var(--tone);color:var(--ink);font-weight:850;font-size:1.04rem;animation:face-arrive 330ms cubic-bezier(.16,1,.28,1) var(--delay) both}
-@keyframes face-arrive{from{opacity:0;transform:translate(var(--launch-x),-34px) scale(.24)}to{opacity:1;transform:translate(0,0) scale(1)}}
+.face-option{min-width:0;height:44px;border:1px solid #142d515e;border-radius:9px;background:var(--tone);color:var(--ink);font-weight:850;font-size:1.04rem;animation:face-arrive 460ms cubic-bezier(.16,.76,.32,1) var(--delay) both}
+@keyframes face-arrive{0%{opacity:0;transform:translate(var(--launch-x),46px) scale(.36)}55%{opacity:1;transform:translateY(-13px) scale(1.07)}75%{transform:translateY(4px) scale(.98)}89%{transform:translateY(-3px)}100%{opacity:1;transform:translateY(0)}}
 .face-swatch{display:inline-block;width:10px;height:10px;background:var(--tone);border:1px solid #ffffffa0;border-radius:50%}
 .face-swatch[hidden]{display:none}
 #like{position:fixed;z-index:3;inset:auto auto max(5px,env(safe-area-inset-bottom)) max(14px,calc((100vw - 1070px)/2));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 8px;border:0;border-radius:12px;background:#f8fbff;color:#163b69;font-weight:740}
 #like[aria-pressed=true]{color:#a72917;opacity:1}
 .like-icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #like[aria-pressed=true] .like-icon{fill:currentColor}
-#welcome{width:min(590px,calc(100% - 32px));padding:24px}
-.welcome-layout{display:grid;grid-template-columns:125px minmax(0,1fr);column-gap:17px;align-items:center}
-.welcome-portrait{position:relative;width:125px;height:125px;isolation:isolate}
-.welcome-layout h2{font-size:clamp(1.4rem,4vw,2rem);line-height:1.04;margin-bottom:8px}
-.welcome-layout p{color:#375578}
-.welcome-speaker{margin-top:8px;font-size:.85rem;font-weight:650}
-.welcome-start{margin-top:15px}
+.rule-shield{position:absolute;z-index:2;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(390px,100% - 16px);padding:clamp(12px,4vw,20px);border:1px solid #a9c5e0;border-radius:18px;background:#f8fbffcc;backdrop-filter:blur(7px);box-shadow:0 12px 30px #152f4c20}
+.rule-shield[hidden],.xo-tools[hidden]{display:none}
+.rule-shield h2{font-size:clamp(1.04rem,4vw,1.35rem)}
+.rule-greeting{display:flex;align-items:center;gap:7px;margin-top:3px;color:#29486c;font-size:.76rem}
+.rule-greeting img{width:37px;height:37px;object-fit:contain}
+.rule-shield ul{margin:8px 0;padding-left:18px;color:#29486c;font-size:clamp(.76rem,3.2vw,.875rem)}
+.rule-shield button{margin-top:3px}
+.xo-tools{position:absolute;z-index:1;inset:4px 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:.825rem}
+.xo-tools .close{min-height:36px}
+.xo-message{font-weight:700}
+.input-spark{position:fixed;z-index:99;width:0;height:0;pointer-events:none}
+dialog .input-spark{position:absolute}
+.input-spark i{position:absolute;width:8px;height:2px;border-radius:2px;animation:spark-out 280ms ease-out both}
+@keyframes spark-out{from{opacity:.9;transform:rotate(var(--angle)) translateX(1px)}to{opacity:0;transform:rotate(var(--angle)) translateX(var(--reach)) scaleX(.35)}}
 .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 button,summary{font:inherit;color:inherit}
+button,summary,canvas{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}
 button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #087ab2;outline-offset:3px}
+body.pointer-input button:focus,body.pointer-input canvas:focus{outline:none}
 .actions button,.close{border:1px solid #c0d3e8;border-radius:9px;background:#fff;min-height:44px;padding:6px 9px;font-size:.875rem;font-weight:720}
 .actions button{display:grid;place-items:center}
 .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -105,7 +113,12 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   .clips{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   .video-tab{width:min(250px,calc(100% - 28px))}
 }
-@media(max-width:410px){#welcome{padding:18px}.welcome-layout{grid-template-columns:1fr;justify-items:center;text-align:center;row-gap:10px}}
+@media(max-width:750px) and (orientation:portrait){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  .game{height:calc(100dvh - 122px - env(safe-area-inset-bottom));min-height:0;grid-template-rows:minmax(0,1fr) auto}
+  .stage{height:100%;min-height:0;aspect-ratio:auto}
+  .panel{position:relative;z-index:1}
+}
 @media(max-width:350px){.clips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important}}
 </style>
@@ -118,14 +131,32 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   <section class="game" aria-label="Кубик Рубика">
     <div id="stage" class="stage">
       <canvas id="cube" tabindex="0" aria-label="Интерактивный кубик. Стрелки меняют ракурс. U, D, L, R, F, B поворачивают грани."></canvas>
+      <section id="welcome" class="rule-shield" aria-labelledby="welcome-title">
+        <h2 id="welcome-title">Правила игры</h2>
+        <p class="rule-greeting"><img src="./teacher-profile.png" width="37" height="37" alt=""><span>Добро пожаловать!<br>Ирина Николаевна</span></p>
+        <ul>
+          <li>Свайп по цветной плитке поворачивает слой.</li>
+          <li>Свайп рядом с кубиком меняет ракурс.</li>
+          <li>Собранная грань открывает видео. Лайк открывает полную автосборку.</li>
+          <li>Нажми на грань, чтобы сыграть в крестики-нолики.</li>
+        </ul>
+        <button id="start-game" class="close" type="button">Начать игру</button>
+      </section>
+      <div id="xo-tools" class="xo-tools" hidden>
+        <p id="xo-message" class="xo-message" role="status"></p>
+        <button id="xo-restart" class="close" type="button" hidden>Ещё раз</button>
+        <button id="xo-exit" class="close" type="button">К кубику</button>
+      </div>
     </div>
-    <div class="panel">
+    <div class="panel" inert>
+      <div class="mode-group">
       <fieldset id="mode" class="mode">
         <legend class="sr-only">Режим подсказки и сборки</legend>
         <button id="mode-face" type="button" aria-pressed="false" aria-expanded="false" aria-controls="face-field"><span id="face-swatch" class="face-swatch" aria-hidden="true" hidden></span>Грань</button>
         <button id="mode-all" type="button" aria-pressed="true">Весь кубик</button>
       </fieldset>
       <div id="face-field" class="face-field" role="group" aria-label="Цвет грани" hidden></div>
+      </div>
       <div class="actions">
         <button id="hint" type="button" aria-label="Подсказка" title="Подсказка"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-6-7a6 6 0 1 1 8 0c-.7.6-1 1.2-1 2h-6c0-.8-.3-1.4-1-2Z"/></svg></button>
         <button id="shuffle" type="button" aria-label="Перемешать" title="Перемешать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 5 12 9 12h6m-3-3 3 3-3 3M3 18h3c4 0 5-12 9-12h6m-3-3 3 3-3 3"/></svg></button>
@@ -144,16 +175,13 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   <span>Видео</span><span id="progress" class="progress"></span>
   <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
 </button>
-<dialog id="welcome" aria-labelledby="welcome-title">
-  <div class="welcome-layout">
-    <div class="welcome-portrait"><div class="teacher-avatar"><img src="./teacher-profile.png" width="125" height="125" alt=""></div></div>
-    <div>
-      <h2 id="welcome-title">Добро пожаловать в «Грани 6сВ»!</h2>
-      <p>Здравствуйте! Собирайте грани кубика и открывайте видео нашего класса. Удачи!</p>
-      <p class="welcome-speaker">Ирина Николаевна</p>
-      <form method="dialog"><button class="close welcome-start" autofocus>Начать игру</button></form>
-    </div>
-  </div>
+<dialog id="xo-offer" aria-labelledby="xo-title">
+  <h2 id="xo-title">Сыграем в крестики-нолики?</h2>
+  <p>Ты играешь крестиками, кубик — ноликами.</p>
+  <form method="dialog" class="actions">
+    <button value="no" autofocus>Остаться</button>
+    <button value="yes" class="primary">Играть</button>
+  </form>
 </dialog>
 <dialog id="video-sheet" aria-labelledby="video-sheet-title">
   <button id="hide-videos" class="video-tab" type="button" aria-label="Свернуть видео" autofocus>
@@ -172,6 +200,7 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   <p id="video-note" class="dialog-note"></p>
 </dialog>
 <script src="./likes.js?v=3"></script>
+<script src="./experience.js?v=1"></script>
 <script>
 "use strict";
 const demoVideo = "./demo.mp4";
@@ -339,6 +368,14 @@ const dialog = document.querySelector("#player");
 const video = document.querySelector("#video");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const mobileStage = matchMedia("(max-width: 750px)");
+const effects = makeCubeEffects();
+const panel = document.querySelector(".panel");
+const welcome = document.querySelector("#welcome");
+const offer = document.querySelector("#xo-offer");
+const xoTools = document.querySelector("#xo-tools");
+const xoMessage = document.querySelector("#xo-message");
+const xoRestart = document.querySelector("#xo-restart");
+let xo, offeredNormal, xoPointer;
 
 let cube = makeCube(), history = [], unlocked = new Set(), previewOpacity = 0;
 let yaw = -.53, pitch = .42, width = 0, height = 0, pixelRatio = 1;
@@ -396,9 +433,27 @@ document.querySelector(".panel").addEventListener("keydown",event => {
   modeFace.focus();
 });
 updateGoal(false);
-const welcome = document.querySelector("#welcome");
-welcome.addEventListener("close", () => hintButton.focus());
-if (typeof welcome.showModal === "function") welcome.showModal();
+document.addEventListener("pointerdown",()=>document.body.classList.add("pointer-input"),true);
+document.addEventListener("keydown",event=>{
+  if(event.key==="Tab") document.body.classList.remove("pointer-input");
+},true);
+document.querySelector("#start-game").addEventListener("click",()=>{
+  welcome.hidden=true;
+  panel.inert=false;
+  canvas.focus({preventScroll:true});
+});
+offer.addEventListener("close",()=>{
+  if(offer.returnValue==="yes" && offeredNormal) void startXO(offeredNormal);
+  offeredNormal=undefined;
+});
+document.querySelector("#xo-exit").addEventListener("click",endXO);
+xoRestart.addEventListener("click",()=>{
+  if(!xo) return;
+  clearTimeout(xo.timer);
+  xo.board.fill("");
+  xo.waiting=false;
+  updateXO();
+});
 
 function showLikes() {
   likeButton.setAttribute("aria-pressed", String(likes.liked));
@@ -590,12 +645,142 @@ function paint() {
     context.stroke();
   }
   context.globalAlpha = 1;
+  if (xo) paintXO();
 }
 
 function frame() {
   if (!drawing) {
     drawing = true;
     requestAnimationFrame(paint);
+  }
+}
+
+function cameraTarget(normal) {
+  const [x,y,z] = normal;
+  return y ? {yaw:0,pitch:y*1.40} : {yaw:Math.atan2(-x,z),pitch:.08};
+}
+
+function nearAngle(target,current) {
+  return current + Math.atan2(Math.sin(target-current),Math.cos(target-current));
+}
+
+async function aimCamera(normal,duration = 440) {
+  const target = cameraTarget(normal), startYaw = yaw, startPitch = pitch;
+  const targetYaw = nearAngle(target.yaw,startYaw);
+  await animation(duration,t=>{
+    yaw=startYaw+(targetYaw-startYaw)*t;
+    pitch=startPitch+(target.pitch-startPitch)*t;
+    frame();
+  });
+  yaw=Math.atan2(Math.sin(targetYaw),Math.cos(targetYaw));
+}
+
+async function celebrate(color) {
+  if(color===undefined) return;
+  const center = cube.find(piece=>piece.position.filter(Boolean).length===1 &&
+    piece.sides.some(side=>side.color===color));
+  if(!center) return;
+  effects.sound("win");
+  if(!reduced.matches) {
+    const startYaw=yaw, startPitch=pitch;
+    await animation(1320,t=>{
+      yaw=startYaw+4*Math.PI*t;
+      pitch=startPitch+(.33-startPitch)*t;
+      frame();
+    });
+  }
+  await aimCamera(center.position);
+}
+
+async function startXO(normal) {
+  if(busy||xo||!welcome.hidden) return;
+  const view={yaw,pitch};
+  updateGoal(false);
+  panel.inert=true;
+  setBusy(true);
+  await aimCamera(normal);
+  const base=scaled(normal,1.51);
+  const tangent=axes.filter(axis=>Math.abs(dot(axis,normal))<.5);
+  const origin=project(base);
+  const [u0,v0]=[...tangent].sort((a,b)=>
+    Math.abs(project(add(base,b))[0]-origin[0])-Math.abs(project(add(base,a))[0]-origin[0]));
+  const u=scaled(u0,project(add(base,u0))[0]>origin[0]?1:-1);
+  const v=scaled(v0,project(add(base,v0))[1]>origin[1]?1:-1);
+  xo={base,u,v,view,board:Array(9).fill(""),waiting:false,hit:[]};
+  xoTools.hidden=false;
+  updateXO();
+  setBusy(false);
+}
+
+function endXO() {
+  if(!xo) return;
+  clearTimeout(xo.timer);
+  ({yaw,pitch}=xo.view);
+  xo=undefined;
+  panel.inert=false;
+  xoTools.hidden=true;
+  canvas.focus({preventScroll:true});
+  frame();
+}
+
+function updateXO() {
+  const result=xoOutcome(xo.board);
+  xoRestart.hidden=!result;
+  xoMessage.textContent={X:"Ты выиграл!",O:"Кубик выиграл.",draw:"Ничья."}[result] ||
+    (xo.waiting ? "Ход кубика…" : "Твой ход ×");
+  frame();
+}
+
+function chooseXO(index) {
+  if(!xo||xo.waiting||index<0||xo.board[index]||xoOutcome(xo.board)) return;
+  xo.board[index]="X";
+  effects.sound("mark");
+  if(!xoOutcome(xo.board)) {
+    xo.waiting=true;
+    const round=xo;
+    xo.timer=setTimeout(()=>{
+      if(xo!==round) return;
+      const move=xoComputerMove(round.board);
+      if(move!==-1) round.board[move]="O";
+      effects.sound("mark");
+      round.waiting=false;
+      updateXO();
+    },330);
+  }
+  updateXO();
+}
+
+function paintXO() {
+  const {base,u,v,board}=xo;
+  xo.hit=[];
+  for(let index=0;index<9;index++){
+    const center=add(add(base,scaled(u,index%3-1)),scaled(v,Math.floor(index/3)-1));
+    const shape=corners(center,u,v,.44);
+    xo.hit.push(shape);
+    roundedQuad(shape,.105);
+    context.fillStyle="#f8fbffee";
+    context.fill();
+    if(!board[index]) continue;
+    const at=(x,y)=>project(add(add(center,scaled(u,x)),scaled(v,y)));
+    const line=(x,y,first)=>{
+      const [px,py]=at(x,y);
+      if(first) context.moveTo(px,py);
+      else context.lineTo(px,py);
+    };
+    context.beginPath();
+    if(board[index]==="X"){
+      line(-.22,-.22,true);line(.22,.22,false);
+      line(.22,-.22,true);line(-.22,.22,false);
+    }else{
+      for(let piece=0;piece<=22;piece++){
+        const angle=2*Math.PI*piece/22;
+        line(.23*Math.cos(angle),.23*Math.sin(angle),piece===0);
+      }
+    }
+    context.lineCap="round";
+    context.strokeStyle=board[index]==="X"?"#163b69":"#ae402b";
+    context.lineWidth=Math.max(2.5,width*.009);
+    context.stroke();
   }
 }
 
@@ -636,7 +821,12 @@ function dragMove(face, dx, dy) {
 }
 
 canvas.addEventListener("pointerdown", event => {
-  if (drag || busy || event.button !== 0) return;
+  if (!welcome.hidden || drag || busy || event.button !== 0) return;
+  if(xo) {
+    xoPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+    canvas.setPointerCapture(event.pointerId);
+    return;
+  }
   const rect = canvas.getBoundingClientRect();
   const face = hitAreas.slice().reverse().find(area => inside(area.points,event.clientX-rect.left,event.clientY-rect.top));
   drag = {id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch,face};
@@ -659,9 +849,32 @@ canvas.addEventListener("pointermove", event => {
 function release(event) {
   if (drag?.id === event.pointerId) drag = null;
 }
-canvas.addEventListener("pointerup",release);
-canvas.addEventListener("pointercancel",release);
-canvas.addEventListener("lostpointercapture",release);
+canvas.addEventListener("pointerup",event=>{
+  if(xoPointer?.id===event.pointerId){
+    const tap=Math.hypot(event.clientX-xoPointer.x,event.clientY-xoPointer.y)<12;
+    xoPointer=undefined;
+    if(tap&&xo){
+      const bounds=canvas.getBoundingClientRect();
+      chooseXO(xo.hit.findIndex(shape=>inside(shape,event.clientX-bounds.left,event.clientY-bounds.top)));
+    }
+    return;
+  }
+  if(drag?.id!==event.pointerId) return;
+  const face=drag.face;
+  const tap=Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<12;
+  release(event);
+  if(tap&&face&&!busy&&!offer.open){
+    offeredNormal=face.normal.slice();
+    offer.returnValue="";
+    offer.showModal();
+  }
+});
+function cancelPointer(event) {
+  if(xoPointer?.id===event.pointerId) xoPointer=undefined;
+  release(event);
+}
+canvas.addEventListener("pointercancel",cancelPointer);
+canvas.addEventListener("lostpointercapture",cancelPointer);
 
 function animation(duration, render) {
   if (reduced.matches || duration <= 0) {
@@ -700,6 +913,7 @@ function reveal() {
 }
 
 async function animateMove(move, duration) {
+  effects.sound("turn");
   await animation(duration, progress => {
     displayMove = {...move, angle:progress*move.count*quarter};
     frame();
@@ -710,7 +924,8 @@ async function animateMove(move, duration) {
 }
 
 async function manualTurn(move) {
-  if (busy) return;
+  if (busy||xo||!welcome.hidden) return;
+  const before=completeFaces(cube);
   setBusy(true);
   await animateMove(move,260);
   record(history,move);
@@ -723,6 +938,7 @@ async function manualTurn(move) {
   } else {
     announce("Ход выполнен.");
   }
+  await celebrate(completeFaces(cube).find(color=>!before.includes(color)));
   setBusy(false);
 }
 
@@ -737,6 +953,7 @@ async function showHint() {
   displayMove = {...move,angle:0};
   try {
     await animation(175,t => { previewOpacity = t; frame(); });
+    effects.sound("turn");
     await animation(720,t => { displayMove.angle = t * move.count * quarter; frame(); });
     await new Promise(resolve => setTimeout(resolve, reduced.matches ? 650 : 260));
     displayMove.angle = 0;
@@ -810,6 +1027,7 @@ solveButton.addEventListener("click",async () => {
   if (full) history = [];
   const {solved} = reveal();
   announce(solved ? "Кубик собран. Все видео открыты!" : "Выбранная грань собрана.");
+  await celebrate(full ? completeFaces(cube)[0] : selectedFace);
   setBusy(false);
 });
 
@@ -824,6 +1042,11 @@ const middleLayers = [
 ];
 
 canvas.addEventListener("keydown",event => {
+  if(!welcome.hidden||busy) return;
+  if(xo){
+    if(/^[1-9]$/.test(event.key)){event.preventDefault();chooseXO(Number(event.key)-1);}
+    return;
+  }
   const key = event.code.startsWith("Key") ? event.code.slice(3) : event.key.toUpperCase();
   const face = faces.find(face => face.key === key);
   if (face) {
