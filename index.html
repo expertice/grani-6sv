@@ -72,17 +72,18 @@ button:disabled{cursor:default;opacity:.65}
 main{padding-bottom:calc(73px + env(safe-area-inset-bottom))}
 .actions #solve{padding-right:clamp(30px,8vw,60px)}
 .progress{color:#375578;font-size:.75rem;white-space:nowrap}
-.clips{display:grid;gap:12px}
-.clip-row{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:14px;padding:12px 0;border-bottom:1px solid #d5e2ef}
+.clips{display:grid}
+.clip-row{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:14px;padding:3px 0;border-bottom:1px solid #d5e2ef}
 .clip-badge{display:grid;place-items:center;min-height:60px;border:1px solid #142d515e;border-radius:11px;background:var(--shade);color:#142d51}
 .clip-row[data-open="true"] .clip-badge{background:var(--tone);color:var(--ink)}
 .clip-state{width:24px;height:24px}
-.clip-description h3{margin:0 0 3px;font-size:1rem}
-.clip-condition{font-size:.875rem;color:#375578}
-.clip-actions{display:grid;justify-items:start;gap:4px;margin-top:8px}
-.clip-action{background:#163b69;border-color:#163b69;color:white}
+.clip-description h3{margin:0;font-size:.95rem;line-height:1.2}
+.clip-row[data-open="false"] h3{display:none}
+.clip-condition{font-size:.875rem;line-height:1.2;color:#375578}
+.clip-actions{display:flex;align-items:center;flex-wrap:wrap;column-gap:12px}
+.clip-action{min-height:32px;padding:2px 9px;background:#163b69;border-color:#163b69;color:white;line-height:1.15}
 .clip-action:hover{background:#265386}
-.clip-skip{border:0;background:transparent;padding:4px 0;min-height:34px;color:#375578;font-size:.78rem;text-decoration:underline;text-underline-offset:2px}
+.clip-skip{border:0;background:transparent;padding:2px 0;min-height:32px;color:#375578;font-size:.78rem;line-height:1.15;text-decoration:underline;text-underline-offset:2px}
 .clip-row[data-open="true"] .clip-condition,.clip-row[data-open="true"] .clip-skip{display:none}
 #xo-offer{width:min(380px,100% - 24px)}
 #xo-title{font-size:clamp(.875rem,5vw,1.35rem);white-space:nowrap;margin-bottom:5px}
@@ -95,11 +96,10 @@ dialog::backdrop{background:#102745a8}
 #video-sheet[open].closing{animation:sheet-out 260ms cubic-bezier(.65,0,.84,.2) both}
 @keyframes sheet-in{from{transform:translateY(calc(100% - 54px))}to{transform:translateY(0)}}
 @keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(calc(100% - 54px))}}
-.sheet-body{width:min(720px,100% - 28px);margin:auto;padding:100px 0 max(16px,env(safe-area-inset-bottom))}
+.sheet-body{width:min(720px,100% - 28px);margin:auto;padding:82px 0 max(6px,env(safe-area-inset-bottom))}
 #hide-videos{position:absolute;inset:0 max(14px,calc((100vw - 1070px)/2)) auto auto;min-height:80px;border-top:0;border-bottom:2px solid #a6bfd8;border-radius:0 0 16px 16px;overflow:hidden}
 #hide-videos .tab-portrait{top:0;bottom:auto}
 #hide-videos::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:3px;border-radius:0 0 15px 15px;background:#dce7f3;pointer-events:none}
-.sheet-body h2{margin-bottom:3px;font-size:1.2rem}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
 .dialog-head h2{font-size:1.15rem}
 video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radius:8px}
@@ -118,6 +118,21 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   .clip-row{grid-template-columns:52px minmax(0,1fr);gap:10px}
   .clip-badge{min-height:52px}
   .video-tab{width:min(250px,calc(100% - 28px))}
+}
+@media(max-height:520px) and (min-width:540px){
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:14px}
+  .clip-row{column-gap:8px}
+  .clip-actions{column-gap:8px}
+  .clip-action{padding-inline:6px;font-size:.8rem}
+}
+@media(max-height:460px){
+  .clip-row{padding:0}
+  .clip-condition{font-size:.8125rem;line-height:1rem}
+  .clip-action,.clip-skip{min-height:28px}
+}
+@media(max-height:430px) and (max-width:539px){
+  .clip-condition{line-height:.8125rem}
+  .clip-action,.clip-skip{min-height:26px}
 }
 @media(max-width:750px) and (orientation:portrait){
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -183,7 +198,7 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
     <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
   </button>
   <div class="sheet-body">
-    <h2 id="video-sheet-title">Видео по граням</h2>
+    <h2 id="video-sheet-title" class="sr-only">Видео по граням</h2>
     <div class="clips" id="clips"></div>
   </div>
 </dialog>
