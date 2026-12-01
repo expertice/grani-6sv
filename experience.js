@@ -81,34 +81,32 @@ function makeCubeEffects() {
   return {sound};
 }
 
-const winningLines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+const faceLines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const winningLines = Array.from({length:6},(_,face) =>
+  faceLines.map(line=>line.map(cell=>cell+face*9))).flat();
 
 function xoOutcome(board) {
-  for (const [a,b,c] of winningLines) if (board[a] && board[a]===board[b] && board[a]===board[c]) return board[a];
-  return board.includes("") ? "" : "draw";
+  const line=winningLines.find(([a,b,c])=>board[a] && board[a]===board[b] && board[a]===board[c]);
+  if(line) return {winner:board[line[0]],line};
+  if(board.every(Boolean)) return {winner:"draw"};
 }
 
 function xoComputerMove(board) {
-  function score(turn,depth) {
-    const end = xoOutcome(board);
-    if(end) return end==="O" ? 10-depth : end==="X" ? depth-10 : 0;
-    let best = turn==="O" ? -Infinity : Infinity;
-    for(let i=0;i<9;i++) {
-      if(board[i]) continue;
-      board[i]=turn;
-      const next = score(turn==="O"?"X":"O",depth+1);
-      board[i]="";
-      best = turn==="O" ? Math.max(best,next) : Math.min(best,next);
+  const scores=board.map(mark=>mark ? -Infinity : 0);
+  for(const line of winningLines) {
+    const free=line.filter(cell=>!board[cell]);
+    if(free.length===1) {
+      const [a,b]=line.filter(cell=>board[cell]).map(cell=>board[cell]);
+      if(a==="O" && b==="O") return free[0];
+      if(a==="X" && b==="X") scores[free[0]]+=100;
     }
-    return best;
+    if(free.length===2 && line.some(cell=>board[cell]==="O")) {
+      for(const cell of free) scores[cell]+=1;
+    }
   }
-  let pick=-1, best=-Infinity;
-  for(const i of [4,0,2,6,8,1,3,5,7]) {
-    if(board[i]) continue;
-    board[i]="O";
-    const next=score("X",1);
-    board[i]="";
-    if(next>best) { best=next; pick=i; }
-  }
-  return pick;
+  const best=Math.max(...scores);
+  if(best===-Infinity) return -1;
+  const moves=scores.flatMap((score,cell)=>score===best ? [cell] : []);
+  return moves[Math.floor(Math.random()*moves.length)];
 }
