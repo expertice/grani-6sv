@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 
 ROOT = Path(__file__).resolve().parent
@@ -16,7 +16,6 @@ PUBLIC_FILES = {
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/likes.js": ("likes.js", "text/javascript; charset=utf-8"),
     "/experience.js": ("experience.js", "text/javascript; charset=utf-8"),
-    "/likes-count.json": ("likes-count.json", "application/json; charset=utf-8"),
     "/teacher-profile.jpg": ("teacher-profile.jpg", "image/jpeg"),
     "/" + PORTRAIT: (PORTRAIT, "image/png"),
     "/demo.mp4": ("demo.mp4", "video/mp4"),
@@ -25,17 +24,22 @@ VOTER = re.compile(r"[0-9a-f]{32}")
 
 
 class VoteStore:
-    def __init__(self, path):
+    def __init__(self, path, seed=0):
         self.path = path
         with closing(sqlite3.connect(path)) as connection, connection:
             connection.execute("CREATE TABLE IF NOT EXISTS likes (voter TEXT PRIMARY KEY NOT NULL)")
+            connection.execute("CREATE TABLE IF NOT EXISTS baseline (id INTEGER PRIMARY KEY, total INTEGER NOT NULL)")
+            connection.execute(
+                "INSERT OR IGNORE INTO baseline SELECT 1, MAX(0, ? - COUNT(*)) FROM likes", (seed,)
+            )
 
     def read(self, voter, vote=False):
         with closing(sqlite3.connect(self.path, timeout=5)) as connection, connection:
             if vote:
                 connection.execute("INSERT OR IGNORE INTO likes (voter) VALUES (?)", (voter,))
             total, liked = connection.execute(
-                "SELECT COUNT(*), EXISTS(SELECT 1 FROM likes WHERE voter = ?) FROM likes", (voter,)
+                "SELECT (SELECT total FROM baseline WHERE id = 1) + COUNT(*), "
+                "EXISTS(SELECT 1 FROM likes WHERE voter = ?) FROM likes", (voter,)
             ).fetchone()
             return {"total": total, "liked": bool(liked)}
 
@@ -50,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Headers", "X-Voter-Id")
+            self.send_header("Access-Control-Allow-Headers", "X-Voter-Id, Content-Type")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         if self.command != "HEAD":
@@ -77,6 +81,11 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(204, origin=origin)
             return
         voter = self.headers.get("X-Voter-Id", "")
+        if not voter and self.command == "POST":
+            if self.headers.get_content_type() == "text/plain" and self.headers.get("Content-Length") == "32":
+                voter = self.rfile.read(32).decode("ascii", errors="replace")
+        elif not voter:
+            voter = parse_qs(urlsplit(self.path).query).get("voter", [""])[0]
         if not VOTER.fullmatch(voter):
             self.respond_json(400, {"error": "invalid voter"}, origin)
             return
@@ -91,6 +100,14 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path)
         if path == "/api/likes":
             self.likes_action()
+            return
+        if path == "/likes-count.json":
+            try:
+                total = self.server.votes.read(None)["total"]
+            except sqlite3.Error:
+                self.respond_json(503, {"error": "temporarily unavailable"})
+                return
+            self.respond_json(200, {"total": total})
             return
         asset = PUBLIC_FILES.get(path)
         if asset:
@@ -116,7 +133,8 @@ def main():
     parser.add_argument("--db", type=Path, default=Path(os.environ.get("LIKES_DB", "likes.sqlite3")))
     args = parser.parse_args()
     with ThreadingHTTPServer((args.host, args.port), Handler) as server:
-        server.votes = VoteStore(args.db)
+        seed = json.loads((ROOT / "likes-count.json").read_text(encoding="utf-8"))["total"]
+        server.votes = VoteStore(args.db, seed)
         server.allowed_origin = os.environ.get("LIKES_ORIGIN", "").strip()
         print(f"Грани 6сВ — http://{args.host}:{args.port}/", flush=True)
         server.serve_forever()

@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#edf7ff">
+<meta name="theme-color" content="#f8fbff">
+<script>
+try {
+  const savedTheme=localStorage.getItem("grani-theme");
+  if(savedTheme==="dark" || savedTheme==="light") document.documentElement.dataset.theme=savedTheme;
+} catch {}
+document.documentElement.dataset.theme ||= matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
 <meta name="description" content="Интерактивный кубик 3×3 для 6сВ класса лицея № 226">
 <title>Грани 6сВ · Лицей № 226</title>
 <meta name="application-name" content="Грани 6сВ">
@@ -50,16 +57,18 @@ button,summary,canvas{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}
 button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #087ab2;outline-offset:3px}
 body.pointer-input button:focus,body.pointer-input canvas:focus{outline:none}
-.actions button,.close{border:1px solid #c0d3e8;border-radius:9px;background:#fff;min-height:44px;padding:6px 9px;font-size:.875rem;font-weight:720}
+.actions button,.close{border:1px solid var(--edge);border-radius:9px;background:var(--surface);min-height:44px;padding:6px 9px;font-size:.875rem;font-weight:720}
 .actions button{display:grid;place-items:center}
 .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.actions button:hover,.close:hover{background:#e5f4ff}
+.actions button:hover,.close:hover{background:var(--hover)}
 .actions button.primary{background:#ad3b23;color:white;border-color:#ad3b23}
 .actions button.primary:hover{background:#94341f}
 button:disabled{cursor:default;opacity:.65}
-.message{order:-1;margin-bottom:7px;font-size:.875rem;color:#375578}
+.message{order:-1;position:relative;margin-bottom:7px;padding:7px 10px 7px 27px;border:1px solid var(--notice-edge);border-radius:10px;background:var(--notice-bg);color:var(--notice-ink);font-size:.875rem;line-height:1.25;font-weight:720;box-shadow:0 0 11px var(--notice-glow)}
 .message:empty{display:none}
-.message[data-hint]{color:#8e3219;font-weight:720}
+.message::before{content:"";position:absolute;left:11px;top:50%;width:7px;height:7px;transform:translateY(-50%);border-radius:50%;background:var(--notice-dot);box-shadow:0 0 8px var(--notice-glow)}
+.message[data-pulse]{animation:notice-glow 650ms ease-out}
+@keyframes notice-glow{0%,100%{box-shadow:0 0 11px var(--notice-glow)}45%{box-shadow:0 0 22px var(--notice-glow),0 0 7px var(--notice-glow) inset}}
 .stage{position:relative;width:min(100%,640px);aspect-ratio:1.2;justify-self:center;isolation:isolate}
 .stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
@@ -72,20 +81,23 @@ button:disabled{cursor:default;opacity:.65}
 main{padding-bottom:calc(73px + env(safe-area-inset-bottom))}
 .actions #solve{padding-right:clamp(30px,8vw,60px)}
 .progress{color:#375578;font-size:.75rem;white-space:nowrap}
-.clips{display:grid}
-.clip-row{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:14px;padding:3px 0;border-bottom:1px solid #d5e2ef}
+.sheet-intro{margin:0 0 9px;color:var(--muted);font-size:.8125rem;line-height:1.25}
+.clips{display:grid;gap:6px}
+.clip-row{display:grid;grid-template-columns:64px minmax(0,1fr) clamp(103px,34%,148px);align-items:center;gap:10px;padding:3px 7px;min-width:0;border:1px solid var(--edge);border-radius:12px;background:var(--surface)}
 .clip-badge{display:grid;place-items:center;min-height:60px;border:1px solid #142d515e;border-radius:11px;background:var(--shade);color:#142d51}
 .clip-row[data-open="true"] .clip-badge{background:var(--tone);color:var(--ink)}
 .clip-state{width:24px;height:24px}
-.clip-description h3{margin:0;font-size:.95rem;line-height:1.2}
-.clip-row[data-open="false"] h3{display:none}
-.clip-condition{font-size:.875rem;line-height:1.2;color:#375578}
-.clip-actions{display:flex;align-items:center;flex-wrap:wrap;column-gap:12px}
-.clip-action{min-height:32px;padding:2px 9px;background:#163b69;border-color:#163b69;color:white;line-height:1.15}
-.clip-action:hover{background:#265386}
-.clip-skip{border:0;background:transparent;padding:2px 0;min-height:32px;color:#375578;font-size:.78rem;line-height:1.15;text-decoration:underline;text-underline-offset:2px}
-.clip-row[data-open="true"] .clip-condition,.clip-row[data-open="true"] .clip-skip{display:none}
-#xo-offer{width:min(380px,100% - 24px)}
+.clip-row h3{margin:0;font-size:.875rem;line-height:1.15}
+.clip-actions{display:grid;gap:2px}
+.clip-action{min-height:30px;padding:2px 6px;background:var(--surface);border-color:var(--edge);color:var(--text);line-height:1.15}
+.clip-skip{border:0;background:transparent;padding:2px 0;min-height:24px;color:var(--muted);font-size:.75rem;line-height:1.1;text-decoration:underline;text-underline-offset:2px}
+.clip-row[data-open="true"] .clip-skip{display:none}
+#xo-offer{position:fixed;inset:auto;left:var(--offer-left,12px);top:var(--offer-top,12px);margin:0;width:min(380px,100% - 24px);max-width:none;overflow:visible}
+#xo-offer::before{content:"";position:absolute;left:var(--offer-arrow,50%);top:-7px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:var(--dialog-bg);border-top:1px solid var(--dialog-edge);border-left:1px solid var(--dialog-edge)}
+#xo-offer[data-above]::before{top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+#xo-offer p{font-size:.875rem;color:var(--muted)}
+#xo-offer .actions .primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#xo-offer .actions .primary:hover{filter:brightness(.92)}
 #xo-title{font-size:clamp(.875rem,5vw,1.35rem);white-space:nowrap;margin-bottom:5px}
 #xo-offer .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 dialog{width:min(670px,calc(100% - 32px));border:1px solid #a5c4de;border-radius:16px;padding:16px;background:#f7fbff;color:#142d51;box-shadow:0 18px 80px #102e5677}
@@ -96,10 +108,13 @@ dialog::backdrop{background:#102745a8}
 #video-sheet[open].closing{animation:sheet-out 260ms cubic-bezier(.65,0,.84,.2) both}
 @keyframes sheet-in{from{transform:translateY(calc(100% - 54px))}to{transform:translateY(0)}}
 @keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(calc(100% - 54px))}}
-.sheet-body{width:min(720px,100% - 28px);margin:auto;padding:82px 0 max(6px,env(safe-area-inset-bottom))}
-#hide-videos{position:absolute;inset:0 max(14px,calc((100vw - 1070px)/2)) auto auto;min-height:80px;border-top:0;border-bottom:2px solid #a6bfd8;border-radius:0 0 16px 16px;overflow:hidden}
-#hide-videos .tab-portrait{top:0;bottom:auto}
-#hide-videos::after{content:"";position:absolute;z-index:1;inset:auto 0 0;height:3px;border-radius:0 0 15px 15px;background:#dce7f3;pointer-events:none}
+.sheet-body{width:min(820px,100% - 28px);margin:auto;padding:103px 0 max(6px,env(safe-area-inset-bottom))}
+#hide-videos{position:absolute;inset:31px max(14px,calc((100vw - 1070px)/2)) auto auto;min-height:62px;border-bottom-width:2px;border-radius:16px}
+#hide-videos .tab-portrait{z-index:0;bottom:-2px}
+.sheet-theme{position:absolute;top:37px;left:max(14px,calc((100vw - 1070px)/2))}
+.theme-toggle{display:inline-grid;place-items:center;min-width:36px;min-height:36px;padding:0 7px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--text);font-size:1.15rem;line-height:1}
+.theme-toggle:hover{background:var(--hover)}
+header .theme-toggle{margin-left:auto}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
 .dialog-head h2{font-size:1.15rem}
 video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radius:8px}
@@ -115,24 +130,29 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   .actions{gap:4px}
   .actions button{min-height:48px}
   .actions #solve{padding-right:clamp(30px,10vw,50px)}
-  .clip-row{grid-template-columns:52px minmax(0,1fr);gap:10px}
+  .clip-row{grid-template-columns:52px minmax(0,1fr) clamp(103px,36%,132px);gap:8px}
   .clip-badge{min-height:52px}
   .video-tab{width:min(250px,calc(100% - 28px))}
 }
-@media(max-height:520px) and (min-width:540px){
-  .clips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:14px}
-  .clip-row{column-gap:8px}
-  .clip-actions{column-gap:8px}
-  .clip-action{padding-inline:6px;font-size:.8rem}
+@media(max-height:540px) and (min-width:540px){
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:12px}
+  .clip-row{gap:6px;padding-block:0}
 }
-@media(max-height:460px){
-  .clip-row{padding:0}
-  .clip-condition{font-size:.8125rem;line-height:1rem}
-  .clip-action,.clip-skip{min-height:28px}
+@media(max-height:530px) and (max-width:539px){
+  .sheet-body{padding-top:97px}
+  .sheet-intro{margin-bottom:5px}
+  .clips{gap:3px}
+  .clip-row{padding-block:0}
+  .clip-action{min-height:26px}
+  .clip-skip{min-height:22px}
 }
-@media(max-height:430px) and (max-width:539px){
-  .clip-condition{line-height:.8125rem}
-  .clip-action,.clip-skip{min-height:26px}
+@media(max-height:460px) and (max-width:539px){
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:6px}
+  .clip-row{grid-template-columns:52px minmax(0,1fr);gap:0 5px;padding:3px 4px}
+  .clip-badge{grid-row:span 2}
+  .clip-row h3{font-size:.77rem}
+  .clip-action{font-size:.75rem}
+  .clip-skip{font-size:.66rem}
 }
 @media(max-width:750px) and (orientation:portrait){
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -141,12 +161,37 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   .panel{position:relative;z-index:1}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important}}
+:root{
+  --page:#f8fbff;--surface:#fff;--text:#142d51;--muted:#375578;--edge:#c0d3e8;
+  --track:#e8f0fa;--accent:#163b69;--on-accent:#fff;--hover:#e5f4ff;--liked:#a72917;
+  --dialog-bg:#f7fbff;--dialog-edge:#a5c4de;--backdrop:#102745a8;--sheet:#f8fbffef;
+  --notice-bg:#fff8d8;--notice-edge:#edd488;--notice-ink:#513b11;--notice-dot:#d29a0c;--notice-glow:#e9b52b55;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;--page:#101925;--surface:#1a293a;--text:#eff6ff;--muted:#b1c6dc;--edge:#3b536d;
+  --track:#22354b;--accent:#8cc3ff;--on-accent:#0d263f;--hover:#283e57;--liked:#ff9b89;
+  --dialog-bg:#1b2b3d;--dialog-edge:#607d99;--backdrop:#050b15b8;--sheet:#101925f5;
+  --notice-bg:#3d3015;--notice-edge:#947539;--notice-ink:#fff1b7;--notice-dot:#ffd45e;--notice-glow:#ffd45e55;
+}
+:root{color:var(--text);background:var(--page)}
+header,.school,.panel{border-color:var(--edge)}
+.school,.progress,.dialog-note{color:var(--muted)}
+.mode{background:var(--track)}
+.mode button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#like,.video-tab{background:var(--page);border-color:var(--edge);color:var(--text)}
+#like[aria-pressed=true]{color:var(--liked)}
+.video-tab:hover{background:var(--hover)}
+
+
+dialog{background:var(--dialog-bg);border-color:var(--dialog-edge);color:var(--text)}
+dialog::backdrop{background:var(--backdrop)}
+#video-sheet{background:var(--sheet)}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Грани 6сВ</h1><span class="school">Лицей № 226</span>
+    <h1>Грани 6сВ</h1><span class="school">Лицей № 226</span><button class="theme-toggle" type="button" aria-label="Тема оформления"></button>
   </header>
   <section class="game" aria-label="Кубик Рубика">
     <div id="stage" class="stage">
@@ -197,8 +242,10 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Видео</span>
     <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
   </button>
+  <button class="theme-toggle sheet-theme" type="button" aria-label="Тема оформления"></button>
   <div class="sheet-body">
     <h2 id="video-sheet-title" class="sr-only">Видео по граням</h2>
+    <p class="sheet-intro">Чтобы открыть видео, собери грань его цвета.</p>
     <div class="clips" id="clips"></div>
   </div>
 </dialog>
@@ -207,7 +254,7 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   <video id="video" controls playsinline preload="none"></video>
   <p id="video-note" class="dialog-note"></p>
 </dialog>
-<script src="./likes.js?v=3"></script>
+<script src="./likes.js?v=4"></script>
 <script src="./experience.js?v=2"></script>
 <script>
 "use strict";
@@ -356,6 +403,23 @@ const canvas = document.querySelector("#cube");
 const context = canvas.getContext("2d");
 const stage = document.querySelector("#stage");
 const message = document.querySelector("#message");
+const themeButtons = document.querySelectorAll(".theme-toggle");
+function showTheme() {
+  const dark=document.documentElement.dataset.theme==="dark";
+  document.querySelector('meta[name="theme-color"]').content=dark ? "#101925" : "#f8fbff";
+  for(const button of themeButtons) {
+    button.textContent=dark ? "☀" : "☾";
+    button.title=dark ? "Включить светлую тему" : "Включить тёмную тему";
+    button.setAttribute("aria-label",button.title);
+  }
+}
+for(const button of themeButtons) button.addEventListener("click",()=>{
+  const root=document.documentElement;
+  root.dataset.theme=root.dataset.theme==="dark" ? "light" : "dark";
+  try { localStorage.setItem("grani-theme",root.dataset.theme); } catch {}
+  showTheme();
+});
+showTheme();
 const hintButton = document.querySelector("#hint");
 const shuffleButton = document.querySelector("#shuffle");
 const solveButton = document.querySelector("#solve");
@@ -382,7 +446,7 @@ const offer = document.querySelector("#xo-offer");
 const xoTools = document.querySelector("#xo-tools");
 const xoMessage = document.querySelector("#xo-message");
 const xoRestart = document.querySelector("#xo-restart");
-let xo, offeredNormal;
+let xo, offeredFace;
 let videoTarget;
 
 let cube = makeCube(), history = [], unlocked = new Set(), previewOpacity = 0;
@@ -446,8 +510,8 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Tab") document.body.classList.remove("pointer-input");
 },true);
 offer.addEventListener("close",()=>{
-  if(offer.returnValue==="yes" && offeredNormal) void startXO(offeredNormal);
-  offeredNormal=undefined;
+  if(offer.returnValue==="yes" && offeredFace) void startXO(offeredFace.normal);
+  offeredFace=undefined;
 });
 document.querySelector("#xo-exit").addEventListener("click",endXO);
 xoRestart.addEventListener("click",()=>{
@@ -476,7 +540,7 @@ likeButton.addEventListener("click", async () => {
   showLikes();
   try {
     await pending;
-    announce("Спасибо! Полная автосборка открыта.");
+    announce(likes.shared ? "Спасибо! Лайк сохранён. Полная автосборка открыта." : "Полная автосборка открыта. Общий счётчик доступен только для чтения.");
   } catch {
     announce("Лайк не удалось записать. Попробуй ещё раз.");
   } finally {
@@ -487,6 +551,11 @@ function refreshLikes() { void likes.refresh().then(showLikes, showLikes); }
 showLikes();
 refreshLikes();
 window.addEventListener("focus", refreshLikes);
+window.addEventListener("pageshow",event=>{ if(event.persisted) refreshLikes(); });
+window.addEventListener("pagehide",likes.flush);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden") likes.flush();
+});
 
 const lockIcon = '<svg class="clip-state" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
 const playIcon = '<svg class="clip-state" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
@@ -497,13 +566,10 @@ const clipRows = faces.map((face,index) => {
   row.style.setProperty("--shade",face.shade);
   row.style.setProperty("--ink",lightFaceInk(index));
   row.innerHTML = `<span class="clip-badge" aria-hidden="true"></span>
-    <div class="clip-description">
-      <h3>${face.name} грань</h3>
-      <p class="clip-condition">Чтобы открыть видео, собери ${face.target} грань куба.</p>
-      <div class="clip-actions">
-        <button class="close clip-action" type="button"></button>
-        <button class="clip-skip" type="button">Открыть просто так</button>
-      </div>
+    <h3>${face.name} грань</h3>
+    <div class="clip-actions">
+      <button class="close clip-action" type="button"></button>
+      <button class="clip-skip" type="button">Открыть просто так</button>
     </div>`;
   const badge = row.querySelector(".clip-badge");
   const action = row.querySelector(".clip-action");
@@ -517,9 +583,14 @@ const clipRows = faces.map((face,index) => {
   return {row,badge,action};
 });
 
-function announce(text, hint = false) {
-  message.textContent = text;
-  message.toggleAttribute("data-hint", hint);
+function announce(text) {
+  if(message.textContent===text) return;
+  message.removeAttribute("data-pulse");
+  message.textContent=text;
+  if(text) {
+    void message.offsetWidth;
+    message.setAttribute("data-pulse","");
+  }
 }
 
 function refreshClips() {
@@ -656,7 +727,7 @@ function paint() {
     context.fillStyle = "#101c2a";
     context.fill();
     const cell = xo && color !== null ? xoCell(normal,piece.position) : -1;
-    hitAreas.push({points:outer, piece, normal, center, cell});
+    hitAreas.push({points:outer, piece, normal, center, cell, color});
     if (color === null) continue;
     const tile = corners(center,u,v,.416);
     roundedQuad(tile,.13);
@@ -879,6 +950,7 @@ new ResizeObserver(() => {
   width = box.width;
   height = box.height;
   pixelRatio = Math.min(devicePixelRatio || 1, 2);
+  placeOffer();
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
   frame();
@@ -942,14 +1014,34 @@ canvas.addEventListener("pointerup",event=>{
   release(event);
   if(!tap||!face||busy) return;
   if(xo) chooseXO(face.cell);
-  else if(!offer.open){
-    offeredNormal=face.normal.slice();
-    offer.returnValue="";
-    offer.showModal();
-  }
+  else if(!offer.open && face.color!==null) showOffer(face);
 });
 canvas.addEventListener("pointercancel",release);
 canvas.addEventListener("lostpointercapture",release);
+
+function placeOffer() {
+  if(!offer.open || !offeredFace) return;
+  const bounds=canvas.getBoundingClientRect();
+  const [tileX,tileY]=project(offeredFace.center);
+  const x=bounds.left+tileX, y=bounds.top+tileY;
+  const w=offer.offsetWidth, h=offer.offsetHeight;
+  const left=clamp(x-w/2,12,Math.max(12,innerWidth-w-12));
+  const below=y+22+h<=innerHeight-12 || y<innerHeight-y;
+  const top=clamp(below ? y+22 : y-h-22,12,Math.max(12,innerHeight-h-12));
+  offer.style.setProperty("--offer-left",left+"px");
+  offer.style.setProperty("--offer-top",top+"px");
+  offer.style.setProperty("--offer-arrow",clamp(x-left,18,w-18)+"px");
+  offer.toggleAttribute("data-above",!below);
+}
+
+function showOffer(face) {
+  offeredFace=face;
+  offer.returnValue="";
+  offer.showModal();
+  placeOffer();
+}
+
+window.addEventListener("resize",placeOffer);
 
 function animation(duration, render) {
   if (reduced.matches || duration <= 0) {
@@ -1025,7 +1117,7 @@ async function showHint() {
     return;
   }
   setBusy(true);
-  announce("Следующий ход: поворот выделенного слоя на " + Math.abs(move.count) * 90 + "°.",true);
+  announce("Следующий ход: поворот выделенного слоя на " + Math.abs(move.count) * 90 + "°.");
   displayMove = {...move,angle:0};
   try {
     await animation(175,t => { previewOpacity = t; frame(); });
@@ -1034,7 +1126,7 @@ async function showHint() {
     await new Promise(resolve => setTimeout(resolve, reduced.matches ? 650 : 260));
     displayMove.angle = 0;
     await animation(185,t => { previewOpacity = 1-t; frame(); });
-    announce("Теперь повтори показанный ход.",true);
+    announce("Теперь повтори показанный ход.");
   } finally {
     displayMove = undefined;
     previewOpacity = 0;
@@ -1144,6 +1236,14 @@ canvas.addEventListener("keydown",event => {
   if (middle) {
     event.preventDefault();
     void manualTurn({axis:middle.axis,layer:0,count:event.shiftKey ? -1 : 1});
+    return;
+  }
+  if (!xo && (event.key==="Enter" || event.key===" ")) {
+    const nearest=hitAreas.slice().reverse().find(area=>area.color!==null);
+    if(nearest) {
+      event.preventDefault();
+      showOffer(nearest);
+    }
     return;
   }
   if (!event.key.startsWith("Arrow")) return;
