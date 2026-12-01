@@ -15,6 +15,7 @@ PUBLIC_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/likes.js": ("likes.js", "text/javascript; charset=utf-8"),
+    "/likes-count.json": ("likes-count.json", "application/json; charset=utf-8"),
     "/teacher-profile.jpg": ("teacher-profile.jpg", "image/jpeg"),
     "/" + PORTRAIT: (PORTRAIT, "image/png"),
     "/demo.mp4": ("demo.mp4", "video/mp4"),

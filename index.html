@@ -8,6 +8,7 @@
 <title>Грани 6сВ · Лицей № 226</title>
 <meta name="application-name" content="Грани 6сВ">
 <meta name="likes-api" content="">
+<meta name="likes-count-file" content="./likes-count.json">
 <style>
 :root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#142d51;background:#f8fbff;color-scheme:light}
 *{box-sizing:border-box}
@@ -15,8 +16,8 @@ body{margin:0;min-height:100vh}
 main{width:min(1070px,100% - 64px);margin:auto}
 header{display:flex;align-items:center;min-height:62px;border-bottom:1px solid #d5e2ef;gap:12px}
 .school{font-size:.875rem;color:#466482;border-left:1px solid #b9ccdf;padding-left:12px;white-space:nowrap}
-.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);align-items:center;padding:clamp(16px,5vh,55px) 0}
-.panel{min-width:0;border-left:1px solid #d5e2ef;padding:8px 0 8px clamp(18px,3vw,34px)}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);align-items:center;min-height:calc(100dvh - 135px);padding:10px 0 0}
+.panel{min-width:0;align-self:end;display:flex;flex-direction:column;border-left:1px solid #d5e2ef;padding:0 0 0 clamp(18px,3vw,34px)}
 h1,h2,p{margin:0}
 h1{font-size:1.35rem;line-height:1;letter-spacing:-.045em;font-weight:820}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -32,9 +33,10 @@ h1{font-size:1.35rem;line-height:1;letter-spacing:-.045em;font-weight:820}
 @keyframes face-arrive{from{opacity:0;transform:translate(var(--launch-x),-34px) scale(.24)}to{opacity:1;transform:translate(0,0) scale(1)}}
 .face-swatch{display:inline-block;width:10px;height:10px;background:var(--tone);border:1px solid #ffffffa0;border-radius:50%}
 .face-swatch[hidden]{display:none}
-#like{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:44px;padding:4px 6px;background:transparent;border:0;color:#163b69;font-weight:740}
+#like{position:fixed;z-index:3;inset:auto auto max(5px,env(safe-area-inset-bottom)) max(14px,calc((100vw - 1070px)/2));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 8px;border:0;border-radius:12px;background:#f8fbff;color:#163b69;font-weight:740}
 #like[aria-pressed=true]{color:#a72917;opacity:1}
-.like-icon{font-size:1.45rem;line-height:1}
+.like-icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#like[aria-pressed=true] .like-icon{fill:currentColor}
 #welcome{width:min(590px,calc(100% - 32px));padding:24px}
 .welcome-layout{display:grid;grid-template-columns:125px minmax(0,1fr);column-gap:17px;align-items:center}
 .welcome-portrait{position:relative;width:125px;height:125px;isolation:isolate}
@@ -53,7 +55,7 @@ button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px soli
 .actions button.primary{background:#ad3b23;color:white;border-color:#ad3b23}
 .actions button.primary:hover{background:#94341f}
 button:disabled{cursor:default;opacity:.65}
-.message{margin-top:7px;font-size:.875rem;color:#375578}
+.message{order:-1;margin-bottom:7px;font-size:.875rem;color:#375578}
 .message:empty{display:none}
 .message[data-hint]{color:#8e3219;font-weight:720}
 .stage{position:relative;width:min(100%,640px);aspect-ratio:1.2;justify-self:center;isolation:isolate}
@@ -65,7 +67,8 @@ button:disabled{cursor:default;opacity:.65}
 .video-tab:hover{background:#e8f0fa}
 #show-videos{position:fixed;z-index:2;inset:auto max(14px,calc((100vw - 1070px)/2)) 0 auto;min-height:calc(54px + env(safe-area-inset-bottom));padding-bottom:calc(5px + env(safe-area-inset-bottom))}
 .tab-portrait{position:absolute;z-index:-1;right:4px;bottom:0;width:95px;height:95px;object-fit:contain;object-position:bottom;pointer-events:none}
-main{padding-bottom:100px}
+main{padding-bottom:calc(73px + env(safe-area-inset-bottom))}
+.actions #solve{padding-right:clamp(30px,8vw,60px)}
 .progress{color:#375578;font-size:.75rem;white-space:nowrap}
 .clips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
 .clip{display:grid;place-items:center;align-content:center;gap:6px;min-width:0;min-height:84px;padding:7px 3px;border:1px solid #142d515e;border-radius:11px;background:var(--tone);color:var(--ink);font-size:.77rem;font-weight:750;overflow-wrap:anywhere}
@@ -93,11 +96,12 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   header{min-height:49px;gap:9px}
   h1{font-size:1.14rem}
   .school{font-size:.78rem;padding-left:9px}
-  .game{grid-template-columns:1fr;max-width:460px;margin:auto;padding:0 0 16px}
+  .game{grid-template-columns:1fr;grid-template-rows:minmax(auto,1fr) auto;min-height:calc(100dvh - 123px - env(safe-area-inset-bottom));max-width:460px;margin:auto;padding:0}
   .stage{width:min(100%,440px);aspect-ratio:1.08}
   .panel{border:0;padding:0}
   .actions{gap:4px}
   .actions button{min-height:48px}
+  .actions #solve{padding-right:clamp(30px,10vw,50px)}
   .clips{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   .video-tab{width:min(250px,calc(100% - 28px))}
 }
@@ -110,10 +114,6 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
 <main>
   <header>
     <h1>Грани 6сВ</h1><span class="school">Лицей № 226</span>
-    <button id="like" type="button" aria-pressed="false" aria-label="Поставить лайк">
-      <span id="like-icon" class="like-icon" aria-hidden="true">♡</span>
-      <span id="like-count" aria-live="polite">…</span>
-    </button>
   </header>
   <section class="game" aria-label="Кубик Рубика">
     <div id="stage" class="stage">
@@ -128,13 +128,17 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
       <div id="face-field" class="face-field" role="group" aria-label="Цвет грани" hidden></div>
       <div class="actions">
         <button id="hint" type="button" aria-label="Подсказка" title="Подсказка"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-6-7a6 6 0 1 1 8 0c-.7.6-1 1.2-1 2h-6c0-.8-.3-1.4-1-2Z"/></svg></button>
-        <button id="solve" type="button" class="primary" aria-label="Собрать" title="Собрать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5m8 4.5v9"/></svg></button>
         <button id="shuffle" type="button" aria-label="Перемешать" title="Перемешать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 5 12 9 12h6m-3-3 3 3-3 3M3 18h3c4 0 5-12 9-12h6m-3-3 3 3-3 3"/></svg></button>
+        <button id="solve" type="button" class="primary" aria-label="Собрать" title="Собрать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5m8 4.5v9"/></svg></button>
       </div>
       <p id="message" class="message" role="status"></p>
     </div>
   </section>
 </main>
+<button id="like" type="button" aria-pressed="false" aria-label="Поставить лайк">
+  <svg class="like-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.6-1-9-5.8-9-11.2A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.8c0 5.4-7.4 10.2-9 11.2Z"/></svg>
+  <span id="like-count" aria-live="polite">…</span>
+</button>
 <button id="show-videos" class="video-tab" type="button" aria-haspopup="dialog" aria-controls="video-sheet">
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
   <span>Видео</span><span id="progress" class="progress"></span>
@@ -323,9 +327,8 @@ const modeAll = document.querySelector("#mode-all");
 const faceField = document.querySelector("#face-field");
 const faceSwatch = document.querySelector("#face-swatch");
 const likeButton = document.querySelector("#like");
-const likeIcon = document.querySelector("#like-icon");
 const likeCount = document.querySelector("#like-count");
-const likes = makeLikeState(document.querySelector('meta[name="likes-api"]').content);
+const likes = makeLikeState(document.querySelector('meta[name="likes-api"]').content, document.querySelector('meta[name="likes-count-file"]').content);
 const gallery = document.querySelector("#clips");
 const progress = document.querySelector("#progress");
 const videoSheet = document.querySelector("#video-sheet");
@@ -399,11 +402,10 @@ if (typeof welcome.showModal === "function") welcome.showModal();
 
 function showLikes() {
   likeButton.setAttribute("aria-pressed", String(likes.liked));
-  likeIcon.textContent = likes.liked ? "♥" : "♡";
   likeButton.disabled = likes.liked || likes.pending;
   const description = likes.total === null
     ? "Общий счётчик недоступен"
-    : (likes.shared ? "Всего лайков: " : "Лайки в этом браузере: ") + likes.total;
+    : "Всего лайков: " + likes.total;
   likeCount.textContent = likes.total ?? "—";
   likeButton.title = description;
   likeButton.setAttribute("aria-label",(likes.liked ? "Лайк поставлен. " : "Поставить лайк. ") + description);
@@ -424,7 +426,6 @@ likeButton.addEventListener("click", async () => {
 function refreshLikes() { void likes.refresh().then(showLikes, showLikes); }
 showLikes();
 refreshLikes();
-window.addEventListener("storage", refreshLikes);
 window.addEventListener("focus", refreshLikes);
 
 const lockIcon = '<svg class="clip-state" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
