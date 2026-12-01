@@ -32,7 +32,6 @@ h1{font-size:1.35rem;line-height:1;letter-spacing:-.045em;font-weight:820}
 @keyframes face-arrive{from{opacity:0;transform:translate(var(--launch-x),-34px) scale(.24)}to{opacity:1;transform:translate(0,0) scale(1)}}
 .face-swatch{display:inline-block;width:10px;height:10px;background:var(--tone);border:1px solid #ffffffa0;border-radius:50%}
 .face-swatch[hidden]{display:none}
-.support{margin-top:11px;padding-top:6px;border-top:1px solid #d5e2ef}
 #like{display:inline-flex;align-items:center;gap:6px;margin-left:auto;min-height:44px;padding:4px 6px;background:transparent;border:0;color:#163b69;font-weight:740}
 #like[aria-pressed=true]{color:#a72917;opacity:1}
 .like-icon{font-size:1.45rem;line-height:1}
@@ -47,46 +46,43 @@ h1{font-size:1.35rem;line-height:1;letter-spacing:-.045em;font-weight:820}
 button,summary{font:inherit;color:inherit}
 button{cursor:pointer}
 button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #087ab2;outline-offset:3px}
-.actions button,.close,.turns button{border:1px solid #c0d3e8;border-radius:9px;background:#fff;min-height:44px;padding:6px 9px;font-size:.875rem;font-weight:720}
+.actions button,.close{border:1px solid #c0d3e8;border-radius:9px;background:#fff;min-height:44px;padding:6px 9px;font-size:.875rem;font-weight:720}
 .actions button{display:grid;place-items:center}
 .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.actions button:hover,.close:hover,.turns button:hover{background:#e5f4ff}
+.actions button:hover,.close:hover{background:#e5f4ff}
 .actions button.primary{background:#ad3b23;color:white;border-color:#ad3b23}
 .actions button.primary:hover{background:#94341f}
 button:disabled{cursor:default;opacity:.65}
 .message{margin-top:7px;font-size:.875rem;color:#375578}
 .message:empty{display:none}
 .message[data-hint]{color:#8e3219;font-weight:720}
-details{margin-top:5px;max-width:38ch;color:#375578;font-size:.875rem}
-summary{cursor:pointer;width:max-content;text-decoration:underline;text-underline-offset:3px}
-details p{margin-top:7px}
-.turns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.turns button{min-width:40px;padding:4px 7px;min-height:42px}
 .stage{position:relative;width:min(100%,640px);aspect-ratio:1.2;justify-self:center;isolation:isolate}
 .stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
 .stage.reveal canvas{animation:flare 680ms ease-out}
 @keyframes flare{40%{filter:drop-shadow(0 0 12px #9dc9e7)}}
-#show-videos{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 7px;border:0;border-radius:8px;background:transparent;text-align:left;font-weight:740}
-#show-videos:hover{background:#e8f0fa}
-#show-videos .progress{margin-left:auto}
+.video-tab{position:relative;display:flex;align-items:center;gap:8px;isolation:isolate;width:min(360px,100%);min-height:54px;padding:5px 108px 5px 14px;border:1px solid #b2c7dd;border-radius:16px 16px 0 0;background:#f8fbff;color:#142d51;text-align:left;font-weight:740}
+.video-tab:hover{background:#e8f0fa}
+#show-videos{position:fixed;z-index:2;inset:auto max(14px,calc((100vw - 1070px)/2)) 0 auto;min-height:calc(54px + env(safe-area-inset-bottom));padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+.tab-portrait{position:absolute;z-index:-1;right:4px;bottom:0;width:95px;height:95px;object-fit:contain;object-position:bottom;pointer-events:none}
+main{padding-bottom:100px}
 .progress{color:#375578;font-size:.75rem;white-space:nowrap}
-.clips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-.clip{display:grid;place-items:center;min-width:0;min-height:49px;padding:4px;border:1px solid #142d515e;border-radius:11px;background:var(--tone);color:var(--ink)}
+.clips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.clip{display:grid;place-items:center;align-content:center;gap:6px;min-width:0;min-height:84px;padding:7px 3px;border:1px solid #142d515e;border-radius:11px;background:var(--tone);color:var(--ink);font-size:.77rem;font-weight:750;overflow-wrap:anywhere}
 .clip[data-open="false"]{background:var(--shade)}
 .clip-state{width:21px;height:21px}
 dialog{width:min(670px,calc(100% - 32px));border:1px solid #a5c4de;border-radius:16px;padding:16px;background:#f7fbff;color:#142d51;box-shadow:0 18px 80px #102e5677}
 dialog::backdrop{background:#102745a8}
-#video-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(670px,calc(100% - 18px));padding:0;border-radius:19px 19px 0 0;overflow:visible}
+#video-sheet{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:#f8fbffb8;backdrop-filter:blur(7px);overflow:auto}
+#video-sheet::backdrop{background:#0d2b4924}
 #video-sheet[open]{animation:sheet-in 380ms cubic-bezier(.17,.84,.27,1) both}
 #video-sheet[open].closing{animation:sheet-out 260ms cubic-bezier(.65,0,.84,.2) both}
-@keyframes sheet-in{from{transform:translateY(calc(100% + 150px))}to{transform:translateY(0)}}
-@keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(calc(100% + 150px))}}
-.sheet-body{padding:14px 14px max(16px,env(safe-area-inset-bottom))}
-.sheet-head{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.sheet-head h2{font-size:1.17rem}
-.sheet-head .close{min-width:44px;display:grid;place-items:center}
-.sheet-portrait{position:absolute;right:65px;bottom:calc(100% - 63px);width:clamp(112px,30vw,166px);aspect-ratio:1;object-fit:contain;object-position:bottom;pointer-events:none}
+@keyframes sheet-in{from{transform:translateY(calc(100% - 54px))}to{transform:translateY(0)}}
+@keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(calc(100% - 54px))}}
+.sheet-body{width:min(720px,100% - 28px);margin:auto;padding:100px 0 max(16px,env(safe-area-inset-bottom))}
+#hide-videos{position:absolute;inset:0 max(14px,calc((100vw - 1070px)/2)) auto auto;border-top:0;border-radius:0 0 16px 16px}
+#hide-videos .tab-portrait{top:0;bottom:auto}
+.sheet-body h2{margin-bottom:14px;font-size:1.2rem}
 .sheet-message{min-height:1.5em;margin-top:8px;font-size:.84rem;color:#375578}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
 .dialog-head h2{font-size:1.15rem}
@@ -98,11 +94,12 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   h1{font-size:1.14rem}
   .school{font-size:.78rem;padding-left:9px}
   .game{grid-template-columns:1fr;max-width:460px;margin:auto;padding:0 0 16px}
-  .stage{width:min(100%,400px);aspect-ratio:1.22}
+  .stage{width:min(100%,440px);aspect-ratio:1.08}
   .panel{border:0;padding:0}
   .actions{gap:4px}
   .actions button{min-height:48px}
-  .clips{gap:4px}
+  .clips{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .video-tab{width:min(250px,calc(100% - 28px))}
 }
 @media(max-width:410px){#welcome{padding:18px}.welcome-layout{grid-template-columns:1fr;justify-items:center;text-align:center;row-gap:10px}}
 @media(max-width:350px){.clips{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -135,20 +132,14 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
         <button id="shuffle" type="button" aria-label="Перемешать" title="Перемешать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 5 12 9 12h6m-3-3 3 3-3 3M3 18h3c4 0 5-12 9-12h6m-3-3 3 3-3 3"/></svg></button>
       </div>
       <p id="message" class="message" role="status"></p>
-      <div class="support">
-        <button id="show-videos" type="button" aria-haspopup="dialog" aria-controls="video-sheet">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7L8 5Z"/></svg>
-          <span>Видео</span><span id="progress" class="progress"></span>
-        </button>
-      </div>
-      <details>
-        <summary>Управление</summary>
-        <p>Проведи по плитке вдоль её ряда или столбца. Стрелки меняют ракурс. Клавиши U, D, L, R, F, B поворачивают грани, M, E, S — средние слои. Shift меняет направление.</p>
-        <div id="turns" class="turns" aria-label="Повороты граней"></div>
-      </details>
     </div>
   </section>
 </main>
+<button id="show-videos" class="video-tab" type="button" aria-haspopup="dialog" aria-controls="video-sheet">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+  <span>Видео</span><span id="progress" class="progress"></span>
+  <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
+</button>
 <dialog id="welcome" aria-labelledby="welcome-title">
   <div class="welcome-layout">
     <div class="welcome-portrait"><div class="teacher-avatar"><img src="./teacher-profile.png" width="125" height="125" alt=""></div></div>
@@ -161,9 +152,12 @@ video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radiu
   </div>
 </dialog>
 <dialog id="video-sheet" aria-labelledby="video-sheet-title">
-  <img class="sheet-portrait" src="./teacher-profile.png" width="166" height="166" alt="Ирина Николаевна">
+  <button id="hide-videos" class="video-tab" type="button" aria-label="Свернуть видео" autofocus>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Видео</span>
+    <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
+  </button>
   <div class="sheet-body">
-    <div class="sheet-head"><h2 id="video-sheet-title">Видео по граням</h2><button class="close" id="hide-videos" type="button" aria-label="Закрыть панель видео" autofocus><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <h2 id="video-sheet-title">Видео по граням</h2>
     <div class="clips" id="clips"></div>
     <p id="sheet-message" class="sheet-message" role="status"></p>
   </div>
@@ -341,6 +335,7 @@ const sheetMessage = document.querySelector("#sheet-message");
 const dialog = document.querySelector("#player");
 const video = document.querySelector("#video");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const mobileStage = matchMedia("(max-width: 750px)");
 
 let cube = makeCube(), history = [], unlocked = new Set(), previewOpacity = 0;
 let yaw = -.53, pitch = .42, width = 0, height = 0, pixelRatio = 1;
@@ -456,8 +451,8 @@ function refreshClips() {
     const open = unlocked.has(index);
     button.dataset.open = String(open);
     button.style.setProperty("--ink",open ? lightFaceInk(index) : "#142d51");
-    button.innerHTML = open ? playIcon : lockIcon;
-    button.setAttribute("aria-label", faces[index].name + " грань. " + (open ? "Смотреть видео" : "Видео закрыто"));
+    button.innerHTML = (open ? playIcon : lockIcon) + "<span>Видео " + (index + 1) + "</span>";
+    button.setAttribute("aria-label", "Видео " + (index + 1) + ". " + faces[index].name + " грань. " + (open ? "Смотреть видео" : "Видео закрыто"));
   }
   progress.textContent = unlocked.size + "/6";
   progress.setAttribute("aria-label","Открыто " + unlocked.size + " из 6 видео");
@@ -514,8 +509,8 @@ function camera(v) {
 
 function project(v) {
   const [x,y,z] = camera(v);
-  const scale = Math.min(width, height) * .151 * 9 / (9-z);
-  return [width*.5 + x*scale, height*.47-y*scale, z];
+  const scale = Math.min(width, height) * (mobileStage.matches ? .183 : .151) * 9 / (9-z);
+  return [width*.5 + x*scale, height*.49-y*scale, z];
 }
 
 function corners(center, u, v, radius) {
@@ -687,7 +682,7 @@ function animation(duration, render) {
 
 function setBusy(value) {
   busy = value;
-  for (const control of [mode,hintButton,shuffleButton,solveButton,...faceButtons,...document.querySelectorAll(".turns button")]) control.disabled = value;
+  for (const control of [mode,hintButton,shuffleButton,solveButton,...faceButtons]) control.disabled = value;
 }
 
 function reveal() {
@@ -821,32 +816,11 @@ function faceTurn(face, reverse) {
   void manualTurn({axis:face.axis, layer:face.layer, count:reverse ? face.layer : -face.layer});
 }
 
-for (const face of faces) {
-  for (const reverse of [false,true]) {
-    const button = document.createElement("button");
-    button.textContent = face.key + (reverse ? "′" : "");
-    button.setAttribute("aria-label",face.name + " грань, " + (reverse ? "против часовой стрелки" : "по часовой стрелке"));
-    button.addEventListener("click",() => faceTurn(face,reverse));
-    document.querySelector("#turns").append(button);
-  }
-}
-
 const middleLayers = [
-  {key:"M", axis:0, label:"между левой и правой гранями"},
-  {key:"E", axis:1, label:"между верхней и нижней гранями"},
-  {key:"S", axis:2, label:"между передней и задней гранями"},
+  {key:"M", axis:0},
+  {key:"E", axis:1},
+  {key:"S", axis:2},
 ];
-
-for (const middle of middleLayers) {
-  for (const count of [1,-1]) {
-    const button = document.createElement("button");
-    const label = middle.key + (count === -1 ? "′" : "");
-    button.textContent = label;
-    button.setAttribute("aria-label",label + ", слой " + middle.label);
-    button.addEventListener("click",() => void manualTurn({axis:middle.axis,layer:0,count}));
-    document.querySelector("#turns").append(button);
-  }
-}
 
 canvas.addEventListener("keydown",event => {
   const key = event.code.startsWith("Key") ? event.code.slice(3) : event.key.toUpperCase();
