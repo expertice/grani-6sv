@@ -320,14 +320,31 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function circle(x,y,r,fill,stroke){
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.6;ctx.stroke()}
   }
+  const skyColors={'1':['#497fb7','#7aaeef'],'2':['#192449','#2945b5'],'3':['#726789','#a18ba2']};
+  const softBackdrops={};
+  function drawMatte(back,w,h){
+    if(!softBackdrops[seedPlace]){
+      const thumbnail=document.createElement('canvas');thumbnail.width=32;thumbnail.height=18;
+      thumbnail.getContext('2d').drawImage(back,0,0,32,18);softBackdrops[seedPlace]=thumbnail;
+    }
+    const scale=Math.max(w/32,h/18);
+    ctx.drawImage(softBackdrops[seedPlace],(w-scale*32)/2,(h-scale*18)/2,scale*32,scale*18);
+    ctx.fillStyle='rgba(16,45,65,.78)';ctx.fillRect(0,0,w,h);
+  }
   function render(){
     const w=camera.width,h=camera.height,z=camera.zoom,back=images['location-'+seedPlace];
     ctx.setTransform(camera.dpr,0,0,camera.dpr,0,0);
-    ctx.fillStyle=seedPlace==='2'?'#777f9e':'#c3d9e6';ctx.fillRect(0,0,w,h);
+    const matte=camera.view==='wide'||(camera.view==='free'&&z<nearZoom()*.72);
+    if(matte)drawMatte(back,w,h);
+    else{ctx.fillStyle=skyColors[seedPlace][1];ctx.fillRect(0,0,w,h)}
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);
     const top=camera.y-h/(2*z),bottom=camera.y+h/(2*z);
-    if(top<0)ctx.drawImage(back,0,0,back.naturalWidth,1,0,top,W,-top+1);
-    if(bottom>H){ctx.fillStyle=seedPlace==='2'?'#aaaaca':'#b8d2dc';ctx.fillRect(0,H-1,W,bottom-H+2)}
+    if(top<0&&!matte){
+      const sky=ctx.createLinearGradient(0,-320,0,0);
+      sky.addColorStop(0,skyColors[seedPlace][0]);sky.addColorStop(1,skyColors[seedPlace][1]);
+      ctx.fillStyle=sky;ctx.fillRect(0,top,W,-top+1);
+    }
+    if(bottom>H&&!matte){ctx.fillStyle=seedPlace==='2'?'#aaaaca':'#b8d2dc';ctx.fillRect(0,H-1,W,bottom-H+2)}
     ctx.drawImage(back,0,0,W,H);ctx.drawImage(ink,0,0);
     if(mode==='aim'){
       for(const pt of ghosts[turn])circle(pt.x,pt.y,2.4,'rgba(39,92,111,.42)');
