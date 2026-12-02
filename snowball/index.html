@@ -36,12 +36,15 @@ header{padding-bottom:8px;position:relative;z-index:3}
  .panel{padding:3px 8px}.turn{display:flex;gap:9px;align-items:center}.hint{display:none}
  .controls{position:absolute;right:9px;bottom:55px;z-index:2;background:#f8fffff5;border:1px solid #bdd5d9;border-radius:12px;padding:9px 14px;min-width:65%;box-shadow:0 3px 18px #122f3d33}.layout{position:relative}
 }
+
+.field canvas.aim-map{inset:8px auto auto 8px;width:clamp(135px,47%,238px);height:clamp(66px,10svh,97px);border:1px solid #e8fffe;border-radius:10px;box-shadow:0 2px 8px #112c4466;pointer-events:none;z-index:1}
+@media (orientation:landscape) and (max-height:550px){.field canvas.aim-map{width:min(26%,195px);height:65px;inset:5px auto auto 5px}}
 </style></head>
 <body><main>
 <header><div class="brand"><div class="emblem" aria-hidden="true">❄</div><div><div class="over">Лицей № 226 · 6сВ</div><h1>Снежная перемена</h1></div></div><details class="settings"><summary>Настройки</summary><div class="selectors"><label>Играть за<select id="who"><option value="09">№ 09</option><option value="02">№ 02</option></select></label><label>Площадка<select id="place"><option value="1">Двор с окнами</option><option value="2">Стадион</option><option value="3">Радужная лестница</option></select></label></div></details></header>
 <div class="layout"><section class="arena" aria-label="Боковая дуэль">
 <div class="score"><div class="person"><img id="pPortrait" alt=""><div><div class="name"><b id="pName">№ 09</b><span>Вы</span></div><div class="vital"><progress id="pBar" max="100" value="100" aria-label="Ваше здоровье"></progress><span id="pHp">100</span></div></div></div><div class="round">Дуэль <b id="round">1</b></div><div class="person opponent"><img id="ePortrait" alt=""><div><div class="name"><b id="eName">№ 02</b><span>Бот</span></div><div class="vital"><progress id="eBar" max="100" value="100" aria-label="Здоровье соперника"></progress><span id="eHp">100</span></div></div></div></div>
-<div class="field"><canvas id="field" width="960" height="540" aria-label="Поле дуэли. Для броска оттяните снежок пальцем и отпустите. Угол и силу также можно задать регуляторами ниже."></canvas><button id="overview" class="view-button" type="button" aria-pressed="false">Обзор</button></div>
+<div class="field"><canvas id="field" width="960" height="540" aria-label="Поле дуэли. Для броска оттяните снежок пальцем и отпустите. Угол и силу также можно задать регуляторами ниже."></canvas><canvas id="mini" class="aim-map" width="220" height="84" hidden role="img" aria-label="Мини-карта прицеливания: позиции обоих игроков, рельеф и начало траектории"></canvas><button id="overview" class="view-button" type="button" aria-pressed="false">Обзор</button></div>
 </section>
 <section class="panel" aria-label="Управление броском"><div class="toolbar"><div class="turn"><strong id="status" role="status">Загрузка…</strong><span id="steps"></span></div><div class="walkbuttons"><button id="left" aria-label="Шаг влево">←</button><button id="right" aria-label="Шаг вправо">→</button></div><button id="fine" type="button" aria-controls="adjust" aria-expanded="false">Прицел</button></div>
 <div class="controls" id="adjust" hidden><label class="slider"><span>Угол <output id="degrees">38°</output></span><input id="angle" aria-label="Угол броска" type="range" min="8" max="78" value="38"></label><label class="slider"><span>Сила <output id="percent">76%</output></span><input id="power" aria-label="Сила броска" type="range" min="12" max="100" value="76"></label><button id="throw" class="primary" disabled>Бросить снежок</button></div>
@@ -81,6 +84,41 @@ const Arena = (() => {
       actor.x=x;actor.y=y;moved++;
     }return moved;
   }
+  function surface(mask,x,footY){
+    const column=clamp(Math.round(x),0,width-1);
+    let y=clamp(Math.floor(footY),0,floor);
+    if(!solid(mask,column,y))return ground(mask,column,y);
+    while(y>0&&solid(mask,column,y-1))y--;
+    return y;
+  }
+  function grade(mask,actor){
+    const reach=12;
+    return (surface(mask,actor.x+reach,actor.y)-surface(mask,actor.x-reach,actor.y))/(2*reach);
+  }
+  const slideGrade=.13;
+  function fall(mask,actor,shot){
+    const slope=grade(mask,actor),down=Math.abs(slope)>=slideGrade?Math.sign(slope):0;
+    return {speed:down?down*(40+.8*shot.power):shot.dir*(38+1.45*shot.power),
+      downhill:down,time:0,stopped:false,rest:0,done:false};
+  }
+  function slide(mask,actor,other,state,dt){
+    const count=Math.ceil(dt*120);
+    for(let i=0;i<count&&!state.stopped;i++){
+      const step=dt/count,slope=grade(mask,actor),steep=Math.abs(slope)>=slideGrade;
+      const downhill=steep?Math.sign(slope):0;
+      if(downhill&&state.downhill&&downhill!==state.downhill){state.stopped=true;break}
+      if(downhill)state.downhill=downhill;
+      const gravity=steep?390*slope/(1+slope*slope):0;
+      const friction=(steep?29:122)*step,accelerated=state.speed+gravity*step;
+      state.speed=Math.sign(accelerated)*Math.min(220,Math.max(0,Math.abs(accelerated)-friction));
+      const nextX=clamp(actor.x+state.speed*step,42,width-42),nextY=surface(mask,nextX,actor.y);
+      if(Math.abs(nextX-other.x)<70||nextY<actor.y-5||Math.abs(nextX-actor.x)<.0001){
+        state.stopped=true;break;
+      }
+      actor.x=nextX;actor.y=nextY;
+    }
+  }
+  function dodgeChance(speed){return clamp(.10+(speed-4)*.03,.02,.40)}
   function shot(actor,other,angle,power){
     const dir=other.x>=actor.x?1:-1, rad=angle*Math.PI/180, speed=210+5.25*power;
     return {x:actor.x+dir*51,y:actor.y-73,vx:dir*speed*Math.cos(rad),vy:-speed*Math.sin(rad),power,dir};
@@ -89,7 +127,7 @@ const Arena = (() => {
     const count=Math.ceil(dt*Math.max(Math.abs(b.vx),Math.abs(b.vy),100)/2);
     for(let i=0;i<count;i++){
       const d=dt/count;b.x+=b.vx*d;b.y+=b.vy*d+gravity*d*d/2;b.vy+=gravity*d;
-      if(((b.x-op.x)/20)**2+((b.y-(op.y-54))/55)**2<=1)return 'hit';
+      if(!b.dodged&&((b.x-op.x)/20)**2+((b.y-(op.y-54))/55)**2<=1)return 'hit';
       if(solid(mask,b.x,b.y)||solid(mask,b.x,b.y+3))return 'snow';
       if(b.x<-25||b.x>width+25||b.y>height+20)return 'out';
     }return '';
@@ -107,7 +145,7 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*8,8,78),power:clamp(best.power+(random()-.5)*10,12,100)};
   }
-  return {width,height,floor,gravity,clamp,generate,solid,ground,walk,crater,shot,advance,aimBot};
+  return {width,height,floor,gravity,clamp,generate,solid,ground,walk,crater,grade,fall,slide,dodgeChance,shot,advance,aimBot};
 })();
 </script><script>'use strict';
 (() => {
@@ -129,6 +167,11 @@ const Arena = (() => {
 const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   const touches=new Map();
   let focus=null,track=[],ghosts=[[],[]],sampleAt=0,pinch=null;
+  const RELEASE=.82;
+  const smooth=t=>{t=Arena.clamp(t,0,1);return t*t*(3-2*t)};
+  const mini=get('mini'), miniCtx=mini.getContext('2d');
+  let recoil=null,evade=null,hoverAim=false,mapGround=[],mapKey='';
+  const hitEdges={};
   function sizeCamera(){
     const rect=canvas.getBoundingClientRect();
     camera.width=Math.max(1,rect.width);camera.height=Math.max(1,rect.height);
@@ -195,7 +238,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const a=players[i];get(prefix+'Name').textContent='№ '+a.id;get(prefix+'Portrait').src=images[a.id+'-hero'].src;
       get(prefix+'Bar').max=stats[a.id].health;get(prefix+'Bar').value=a.hp;get(prefix+'Hp').textContent=a.hp;
     }
-    get('round').textContent=round;get('steps').textContent=mode==='won'?'':'Шаги '+moves+' / '+stats[players[turn].id].speed;
+    get('round').textContent=round;get('steps').textContent=mode==='won'?'':'Шаги '+moves+' / '+stats[players[turn].id].speed+' · Уворот '+Math.round(100*Arena.dodgeChance(stats[players[turn].id].speed))+'%';
     get('who').disabled=mode==='won';
   }
   function paintSnow(){
@@ -207,16 +250,17 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const k=n*4;v[k]=col[0]+grain;v[k+1]=col[1]+grain;v[k+2]=col[2]+grain;v[k+3]=255;
     }}
     snowCtx.putImageData(im,0,0);
+    mapGround=[];for(let x=0;x<=W;x+=6)mapGround.push({x,y:Arena.ground(mask,x)});mapKey='';
   }
   function startRound(){
-    if(!ready)return;clearGesture(false);focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;hitId=null;activeShot=null;round++;
+    if(!ready)return;clearGesture(false);recoil=null;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;hitId=null;activeShot=null;round++;
     seedPlace=get('place').value;mask=Arena.generate();paintSnow();
     const id=get('who').value,other=ids.find(i=>i!==id);
     players=[id,other].map((n,i)=>{const x=i?798:160;return {id:n,hp:stats[n].health,x,y:Arena.ground(mask,x)}});
     if(get('result').open)get('result').close();lastAim=[38,76];beginTurn(0);follow(1,true);
   }
   function beginTurn(index){
-    clearGesture(false);focus=null;setCamera('play');turn=index;moves=stats[players[turn].id].speed;clock=0;activeShot=null;hitId=null;trail=[];
+    clearGesture(false);focus=null;recoil=null;evade=null;hoverAim=false;setCamera('play');turn=index;moves=stats[players[turn].id].speed;clock=0;activeShot=null;hitId=null;trail=[];
     mode=turn?'bot':'aim';
     if(!turn){get('angle').value=lastAim[0];get('power').value=lastAim[1];showInputs()}
     setStatus(turn?'Соперник целится':'Ваш ход');updateHud();
@@ -228,7 +272,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   }
   function throwBall(angle,power,windup=0){
     if(mode!=='aim'&&mode!=='bot')return;
-    if(!turn)lastAim=[angle,power];
+    if(!turn)lastAim=[angle,power];hoverAim=false;
     const a=players[turn];activeShot={angle,power,actor:a,dir:Math.sign(players[1-turn].x-a.x),originX:a.x};
     clearGesture(false);setCamera('play');focus=null;track=[];sampleAt=0;
     mode='shot';clock=windup;releaseDone=false;lastImpact='';impactAt=0;hitId=null;ball=null;trail=[];drag=null;
@@ -241,19 +285,20 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   }
   function impact(kind){
     const target=players[1-turn],b=ball;lastImpact=kind;impactAt=clock;focus={x:Arena.clamp(b.x,0,W),y:Arena.clamp(b.y,-100,H)};
-    ghosts[turn]=track.slice();
+    track.push({x:b.x,y:b.y});ghosts[turn]=track.slice();mapKey='';
     if(kind==='hit'){
       const damage=Math.round(stats[players[turn].id].force*(.34+.66*b.power/100));
-      focus.damage=damage;target.hp=Math.max(0,target.hp-damage);hitId=target.id;
+      focus.damage=damage;target.hp=Math.max(0,target.hp-damage);hitId=target.id;recoil=Arena.fall(mask,target,b);
       setStatus('Попадание · −'+damage+' здоровья');burst(b.x,b.y,kind);
     }else if(kind==='snow'){
       Arena.crater(mask,b.x,b.y,17+b.power*.33+(stats[players[turn].id].force-25)*.37);
       for(const a of players)a.y=Arena.ground(mask,a.x,a.y-1);
       paintSnow();burst(b.x,b.y,kind);setStatus('Снежок разбил укрытие');
     }else setStatus('Снежок пролетел мимо');
+    if(b.dodged)setStatus('Уворот! Снежок пролетел дальше');
     ball=null;trail=[];updateHud();
   }
-  const rewards={force:['Сила','+5 к урону',5],speed:['Скорость','+1 шаг за ход',1],health:['Здоровье','+20 к запасу',20]};
+  const rewards={force:['Сила','+5 к урону',5],speed:['Скорость','+1 шаг, шанс уворота до 40%',1],health:['Здоровье','+20 к запасу',20]};
   function addReward(id,key){stats[id][key]+=rewards[key][2];try{localStorage.setItem('snow226-side-training-v1',JSON.stringify(stats))}catch{}}
   function finish(){
     mode='won';winner=players[turn].id;setStatus('Дуэль окончена');updateHud();
@@ -281,41 +326,108 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const aim=Arena.aimBot(mask,players[1],players[0]);throwBall(aim.angle,aim.power);return;
     }
     if(mode!=='shot')return;
-    if(!releaseDone&&clock>=.80){
-      releaseDone=true;ball=Arena.shot(activeShot.actor,players[1-turn],activeShot.angle,activeShot.power);thrownAt=clock;
+    if(evade){evade.time+=dt;if(evade.time>.82)evade=null}
+    if(recoil){
+      const target=players[1-turn];recoil.time+=dt;
+      Arena.slide(mask,target,players[turn],recoil,dt);
+      if(recoil.stopped&&recoil.time>.45)recoil.rest+=dt;
+      recoil.done=recoil.rest>=(target.hp>0?.96:.63);
+      focus.x=target.x;focus.y=target.y-30;
+    }
+    const launchNow=!releaseDone&&clock>=RELEASE;
+    if(launchNow){
+      releaseDone=true;ball=Arena.shot(activeShot.actor,players[1-turn],activeShot.angle,activeShot.power);thrownAt=clock;track.push({x:ball.x,y:ball.y});
       setStatus('Снежок в полёте');
     }
     if(ball){
-      if(clock>=sampleAt){track.push({x:ball.x,y:ball.y});sampleAt=clock+.085}
+      if(clock>=sampleAt){track.push({x:ball.x,y:ball.y});sampleAt=clock+.045}
       trail.push({x:ball.x,y:ball.y});if(trail.length>8)trail.shift();
-      const event=Arena.advance(mask,ball,players[1-turn],dt);if(event)impact(event);
+      const target=players[1-turn];
+      const step=launchNow?Math.min(dt,clock-RELEASE):dt;
+      if(!ball.checkedDodge&&Math.abs(ball.x-target.x)<Math.abs(ball.vx)*.14+26){
+        const ahead={...ball};
+        if(Arena.advance(mask,ahead,target,.14)==='hit'){
+          ball.checkedDodge=true;
+          if(Math.random()<Arena.dodgeChance(stats[target.id].speed)){
+            ball.dodged=true;evade={id:target.id,time:0};setStatus('Уворот!');
+          }
+        }
+      }
+      const event=Arena.advance(mask,ball,target,step);if(event)impact(event);
     }
     if(activeShot.power>=95&&clock>=1.21&&activeShot.actor.x===activeShot.originX){
       Arena.walk(mask,activeShot.actor,activeShot.dir,players[1-turn]);activeShot.originX=NaN;
     }
-    if(releaseDone&&!ball&&lastImpact&&clock>Math.max(impactAt+1.23,activeShot.power>=95?1.86:1.26)){
+    if(releaseDone&&!ball&&lastImpact&&(!recoil||recoil.done)&&clock>Math.max(impactAt+1.23,activeShot.power>=95?1.86:1.26)){
       if(players[1-turn].hp===0)finish();else beginTurn(1-turn);
     }
   }
   function actorPose(a){
-    if(a.id===hitId&&clock-impactAt<.6)return 'hit';
+    if(recoil&&a.id===hitId)return 'hit';
     if(mode==='aim'&&a===players[0]&&drag?.kind==='pull'&&drag.active){
       const power=+get('power').value;return power>=68?'3':'2';
     }
     if(mode!=='shot'||a!==activeShot?.actor)return '1';
     if(clock>=1.21&&activeShot.power>=95)return '7';
-    if(clock>=.93)return '6';if(clock>=.8)return '5';if(clock>=.70)return '4';if(clock>=.50)return '3';if(clock>=.30)return '2';return '1';
+    if(clock>=RELEASE+.14)return '6';if(clock>=RELEASE)return '5';
+    const progress=(clock/RELEASE)**2;
+    return String(1+Math.min(3,Math.floor(progress*4)));
   }
   function drawActor(a,i){
     const pose=actorPose(a),dir=Math.sign(players[1-i].x-a.x),[x,y,w,h]=data.poses[a.id][pose],scale=.174;
     ctx.fillStyle='rgba(31,60,95,.16)';ctx.beginPath();ctx.ellipse(a.x,a.y,21,4,0,0,Math.PI*2);ctx.fill();
-    ctx.save();ctx.translate(a.x,a.y);ctx.scale(dir*scale,scale);
+    if(pose==='hit'){
+      const upright=a.hp>0?smooth((recoil.rest-.73)/.23):0;
+      ctx.save();ctx.globalAlpha=1-upright;drawFalling(a,dir,w*scale,h*scale);ctx.restore();
+      if(upright>0){
+        const [ix,iy,iw,ih]=data.poses[a.id]['1'];
+        ctx.save();ctx.globalAlpha=upright;ctx.translate(a.x,a.y);ctx.scale(dir*scale,scale);
+        ctx.drawImage(images[a.id+'-1'],ix-iw/2,-iy-ih/2,iw,ih);ctx.restore();
+      }
+      return;
+    }
+    ctx.save();ctx.translate(a.x,a.y);ctx.scale(dir,1);
+    if(evade?.id===a.id){
+      const duck=smooth(evade.time/.12)*(1-smooth((evade.time-.34)/.37));
+      ctx.translate(-12*duck,0);ctx.rotate(-.16*duck);ctx.scale(1,.99-.46*duck);
+    }else if(mode==='shot'&&activeShot.actor===a&&clock<RELEASE+.14){
+      const progress=Math.min(clock/RELEASE,1)**2;
+      ctx.rotate(-.065*Math.sin(Math.PI*progress)+.075*progress*(1-smooth((clock-RELEASE)/.14)));
+    }
+    ctx.scale(scale,scale);
     ctx.drawImage(images[a.id+'-'+pose],x-w/2,-y-h/2,w,h);ctx.restore();
     if(mode==='aim'&&i===0){
       const cx=a.x,cy=a.y-116;
       ctx.fillStyle='#11666f';ctx.strokeStyle='#edfffc';ctx.lineWidth=2;ctx.beginPath();
       ctx.moveTo(cx-6,cy-7);ctx.lineTo(cx+6,cy-7);ctx.lineTo(cx,cy);ctx.closePath();ctx.fill();ctx.stroke();
     }
+  }
+  function spriteEdge(id){
+    if(hitEdges[id])return hitEdges[id];
+    const sprite=images[id+'-hit'],buf=document.createElement('canvas');
+    const w=buf.width=sprite.naturalWidth,h=buf.height=sprite.naturalHeight;
+    const c=buf.getContext('2d');c.drawImage(sprite,0,0);const rgba=c.getImageData(0,0,w,h).data,points=[];
+    for(let x=0;x<w;x+=3){
+      let hi=h,lo=-1;
+      for(let y=0;y<h;y++){if(rgba[(y*w+x)*4+3]>100){hi=Math.min(hi,y);lo=y}}
+      if(lo>=0){points.push([x/w-.40,hi/h-.57],[x/w-.40,lo/h-.57])}
+    }
+    return hitEdges[id]=points;
+  }
+  function drawFalling(actor,dir,w,h){
+    const slope=Arena.clamp(Arena.grade(mask,actor),-.80,.80);
+    const getUp=actor.hp>0?smooth((recoil.rest-.46)/.50):0;
+    const laid=smooth(recoil.time/.43)*(1-getUp);
+    // Rotate around the hips and keep the lower silhouette touching the local snow surface.
+    const angle=(-1.08+dir*Math.atan(slope))*laid,cs=Math.cos(angle),sn=Math.sin(angle);
+    let support=-Infinity;
+    for(const [x,y] of spriteEdge(actor.id)){
+      const dx=x*w*cs-y*h*sn,dy=x*w*sn+y*h*cs;
+      support=Math.max(support,dy-slope*dir*dx);
+    }
+    if(!Number.isFinite(support))support=0;
+    ctx.save();ctx.translate(actor.x,actor.y-support);ctx.scale(dir,1);ctx.rotate(angle);
+    ctx.drawImage(images[actor.id+'-hit'],-.40*w,-.57*h,w,h);ctx.restore();
   }
   function circle(x,y,r,fill,stroke){
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.6;ctx.stroke()}
@@ -330,6 +442,60 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const scale=Math.max(w/32,h/18);
     ctx.drawImage(softBackdrops[seedPlace],(w-scale*32)/2,(h-scale*18)/2,scale*32,scale*18);
     ctx.fillStyle='rgba(16,45,65,.78)';ctx.fillRect(0,0,w,h);
+  }
+  function pathStroke(painter,points,xOf,yOf){
+    painter.beginPath();
+    for(let i=0;i<points.length;i++){
+      const pt=points[i],x=xOf(pt.x),y=yOf(pt.y);
+      if(i)painter.lineTo(x,y);else painter.moveTo(x,y);
+    }
+    painter.stroke();
+  }
+  function drawPrevious(points){
+    if(points.length<2)return;
+    const z=camera.zoom,identity=x=>x;
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.setLineDash([9/z,10/z]);ctx.strokeStyle='#49321b';ctx.lineWidth=5.1/z;
+    pathStroke(ctx,points,identity,identity);ctx.strokeStyle='#ffd663';ctx.lineWidth=2.8/z;
+    pathStroke(ctx,points,identity,identity);ctx.restore();
+  }
+  function updateMini(){
+    const visible=mode==='aim'&&camera.view!=='wide'&&(hoverAim||drag?.kind==='pull'||!get('adjust').hidden);
+    if(mini.hidden===visible)mini.hidden=!visible;
+    if(!visible){mapKey='';return}
+    const rect=mini.getBoundingClientRect(),width=Math.round(rect.width),height=Math.round(rect.height);
+    if(!width||!height)return;
+    const key=[width,height,camera.dpr,get('angle').value,get('power').value,...players.map(a=>a.x+','+a.y)].join('|');
+    if(key===mapKey)return;mapKey=key;
+    mini.width=Math.round(width*camera.dpr);mini.height=Math.round(height*camera.dpr);
+    const c=miniCtx;c.setTransform(camera.dpr,0,0,camera.dpr,0,0);
+    c.fillStyle='#153348';c.fillRect(0,0,width,height);
+    const launch=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value);
+    const arc=[{x:launch.x,y:launch.y}];
+    const maxLength=Math.min(380,Math.abs(players[1].x-players[0].x)*.58);
+    for(let i=0;i<24;i++){
+      const end=Arena.advance(mask,launch,players[1],.035);
+      arc.push({x:launch.x,y:launch.y});
+      if(end||Math.abs(launch.x-arc[0].x)>=maxLength)break;
+    }
+    const ceil=Math.min(...arc.map(p=>p.y),...mapGround.map(p=>p.y-95))-15;
+    const X=x=>9+(width-18)*x/W,Y=y=>16+(height-20)*(y-ceil)/(H-ceil);
+    c.fillStyle='#9ac0cd';c.beginPath();c.moveTo(X(0),height);
+    for(const pt of mapGround)c.lineTo(X(pt.x),Y(pt.y));
+    c.lineTo(X(W),height);c.closePath();c.fill();
+    c.save();c.beginPath();c.rect(1,2,width-2,height-3);c.clip();c.lineCap='round';
+    if(ghosts[0].length>1){
+      c.setLineDash([3,5]);c.strokeStyle='#ffd663';c.lineWidth=1.7;pathStroke(c,ghosts[0],X,Y);
+    }
+    c.setLineDash([2,4]);c.lineWidth=2;c.strokeStyle='#8effef';pathStroke(c,arc,X,Y);c.restore();
+    for(const [i,a] of players.entries()){
+      const x=X(a.x),y=Y(a.y),flagY=Math.max(10,y-17),color=i?'#ffa77c':'#84eee1';
+      c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x,flagY);c.lineTo(x,y);c.stroke();
+      c.fillStyle=color;c.beginPath();c.arc(x,y,3,0,2*Math.PI);c.fill();
+      c.fillStyle='#102939';c.fillRect(x-12,flagY-8,24,14);
+      c.fillStyle=color;c.font='bold 11px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle';
+      c.fillText(a.id,x,flagY-1);
+    }
   }
   function render(){
     const w=camera.width,h=camera.height,z=camera.zoom,back=images['location-'+seedPlace];
@@ -347,15 +513,20 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(bottom>H&&!matte){ctx.fillStyle=seedPlace==='2'?'#aaaaca':'#b8d2dc';ctx.fillRect(0,H-1,W,bottom-H+2)}
     ctx.drawImage(back,0,0,W,H);ctx.drawImage(ink,0,0);
     if(mode==='aim'){
-      for(const pt of ghosts[turn])circle(pt.x,pt.y,2.4,'rgba(39,92,111,.42)');
+      drawPrevious(ghosts[turn]);
       const preview=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value);
       for(let j=0;j<9;j++){
         if(Arena.advance(mask,preview,players[1],.030))break;
         circle(preview.x,preview.y,3.8-j*.22,'#efffff','#237382');
       }
     }
+    if(mode==='shot'&&lastImpact)drawPrevious(ghosts[turn]);
     for(const [i,a] of players.entries())drawActor(a,i);
     if(ball){
+      if(trail.length>1){
+        ctx.save();ctx.lineWidth=3.6/z;ctx.strokeStyle='#17576c';ctx.lineCap='round';
+        pathStroke(ctx,trail,x=>x,y=>y);ctx.restore();
+      }
       for(let i=0;i<trail.length;i++)circle(trail[i].x,trail[i].y,1+i*.36,'rgba(246,255,255,'+(.10+i*.05)+')');
       circle(ball.x,ball.y,7,'#f9ffff','#5488a4');
     }
@@ -369,10 +540,15 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
         pill(cx,cy,right?'№ '+other.id+' →':'← № '+other.id);
       }
     }
+    if(evade&&evade.time<.79){
+      const a=players.find(p=>p.id===evade.id),p=screen(a.x,a.y-76);
+      if(p.x>-15&&p.x<w+15)pill(Arena.clamp(p.x,35,w-35),Arena.clamp(p.y,28,h-18),'Уворот!');
+    }
     if(focus?.damage&&clock-impactAt<1){
       const p=screen(focus.x,focus.y-32-(clock-impactAt)*18);
       pill(Arena.clamp(p.x,30,w-30),Arena.clamp(p.y,26,h-20),'−'+focus.damage);
     }
+    updateMini();
     if(drag?.kind==='pull'){
       const a=drag.start,b=drag.point;
       ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#156776';ctx.setLineDash([6,5]);
@@ -433,7 +609,10 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       drag={kind:'pull',id:e.pointerId,start:p,point:p,original:[get('angle').value,get('power').value],active:false};
     }else drag={kind:'pan',id:e.pointerId,start:p,point:p,active:false};
   });
+  canvas.addEventListener('pointerenter',e=>{hoverAim=e.pointerType==='mouse'&&mode==='aim'});
+  canvas.addEventListener('pointerleave',()=>{hoverAim=false});
   canvas.addEventListener('pointermove',e=>{
+    if(e.pointerType==='mouse'&&!e.buttons)hoverAim=mode==='aim';
     if(!touches.has(e.pointerId))return;const p=pointOf(e);touches.set(e.pointerId,p);
     if(pinch&&touches.size===2){
       const [a,b]=Array.from(touches.values()),mid=midpoint(a,b);
@@ -452,7 +631,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(pinch){clearGesture(false);return}
     if(!drag||drag.id!==e.pointerId)return;
     if(drag.kind==='pull'&&mode==='aim'){
-      pullTo(pointOf(e));if(drag.active){const power=+get('power').value;throwBall(+get('angle').value,power,.44+power*.0025);return}
+      pullTo(pointOf(e));if(drag.active){const power=+get('power').value;throwBall(+get('angle').value,power,RELEASE*Math.sqrt(power>=68?.52:.26));return}
     }
     clearGesture(true);
   });
