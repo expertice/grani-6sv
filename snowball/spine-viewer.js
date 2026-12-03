@@ -10,8 +10,9 @@ function samplePose(skeleton,name,frame){
  sprites.push({path:a.path||key,x:p.x+(a.x||0)*c-(a.y||0)*s,y:p.y+(a.x||0)*s+(a.y||0)*c,angle:p.angle+(a.rotation||0)*Math.PI/180,w:a.width*(a.scaleX||1),h:a.height*(a.scaleY||1),tint:slot.color||'ffffffff'});
  }return {world,sprites};
 }
-function boot(sk){
- const get=id=>document.getElementById(id),regions=JSON.parse(get('regions').textContent);
+function boot(sk,regions){
+ const get=id=>document.getElementById(id);
+ regions??=JSON.parse(get('regions').textContent);
  sk??=JSON.parse(get('skeleton').textContent);
  const canvas=get('stage'),ctx=canvas.getContext('2d'),texture=get('atlas'),choice=get('motion'),time=get('frame'),play=get('play'),bones=get('bones'),readout=get('readout');
  const clips={idle:54,step_forward:24,step_back:27,throw:36,throw_strong:51,hit_back:37};
