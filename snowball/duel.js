@@ -28,8 +28,19 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   const levels={easy:'Лёгкий',normal:'Обычный',hard:'Сложный'};
   try{const saved=localStorage.getItem('snow226-bot-level-v1');if(Object.hasOwn(levels,saved))difficulty=saved}catch{}
   const levelButtons=Array.from(document.querySelectorAll('input[name="botLevel"]'));
-  function showDifficulty(){for(const b of levelButtons)b.checked=b.value===difficulty;get('levelName').textContent=levels[difficulty]}
-  for(const b of levelButtons)b.onchange=()=>{if(!b.checked)return;difficulty=b.value;showDifficulty();try{localStorage.setItem('snow226-bot-level-v1',difficulty)}catch{}};
+  const rosterDifficulty=get('rosterDifficulty');
+  function showDifficulty(){
+    for(const button of levelButtons)button.checked=button.value===difficulty;
+    rosterDifficulty.value=difficulty;
+  }
+  function changeDifficulty(value){
+    if(!Object.hasOwn(levels,value))return;
+    difficulty=value;
+    showDifficulty();
+    try{localStorage.setItem('snow226-bot-level-v1',value)}catch{}
+  }
+  for(const button of levelButtons)button.onchange=()=>{if(button.checked)changeDifficulty(button.value)};
+  rosterDifficulty.onchange=()=>changeDifficulty(rosterDifficulty.value);
   showDifficulty();
   let flyers=[],flightTime=0,gifts=SnowGifts.field(),actionCam=null;
   let miniProjection=null;
