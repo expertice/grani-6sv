@@ -54,13 +54,16 @@ header{padding-bottom:8px;position:relative;z-index:3}
 const Arena = (() => {
   const width=960, height=540, floor=519, gravity=590;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+  const actorMargin=45, spacing=72, stride=24;
   function generate(random=Math.random) {
     const mask=new Uint8Array(width*height);
-    const hills=[0.35,0.52,0.69].map((at,i)=>({x:(at+(random()-.5)*.09)*width, h:32+random()*(i===1?73:46), w:32+random()*57}));
+    const ridge={x:width*(.475+.05*random()),top:201+18*random(),spread:69+22*random()};
+    const shoulders=[.35,.65].map(at=>({x:(at+(random()-.5)*.05)*width,h:32+random()*43,w:40+random()*34}));
     const phase=random()*Math.PI*2;
     for(let x=0;x<width;x++){
-      let surface=441+8*Math.sin(x/118+phase)+4*Math.cos(x/49-phase);
-      for(const hill of hills) surface-=hill.h*Math.exp(-((x-hill.x)**2)/(2*hill.w**2));
+      const base=441+8*Math.sin(x/118+phase)+4*Math.cos(x/49-phase);
+      let surface=base-(base-ridge.top)*Math.exp(-((x-ridge.x)**2)/(2*ridge.spread**2));
+      for(const hill of shoulders)surface-=hill.h*Math.exp(-((x-hill.x)**2)/(2*hill.w**2));
       for(let y=Math.round(surface);y<height;y++)mask[y*width+x]=1;
     }
     return mask;
@@ -78,11 +81,23 @@ const Arena = (() => {
     }
   }
   function walk(mask,actor,dir,other){
-    let moved=0;for(let i=0;i<24;i++){
-      const x=actor.x+dir;if(x<45||x>width-45||Math.abs(x-other.x)<72)break;
-      const y=ground(mask,x,actor.y-9);if(solid(mask,x,actor.y-10))break;
-      actor.x=x;actor.y=y;moved++;
-    }return moved;
+    let moved=0;
+    for(let i=0;i<stride;i++){
+      const x=clamp(actor.x+dir,actorMargin,width-actorMargin);
+      if((x-actor.x)*dir<=0)break;
+      const gap=Math.abs(x-other.x);
+      if(gap<spacing&&gap<Math.abs(actor.x-other.x)){
+        // A pinned player can make room by stepping back into the arena.
+        const nearEdge=dir>0?actor.x<actorMargin+stride:actor.x>width-actorMargin-stride;
+        const continuing=actor.escapeDir===dir&&dir*(width/2-actor.x)>0;
+        if(!nearEdge&&!continuing)break;
+        const pushed=x+dir*spacing;
+        if(pushed<actorMargin||pushed>width-actorMargin)break;
+        other.y=surface(mask,pushed,other.y-4);other.x=pushed;actor.escapeDir=dir;
+      }else actor.escapeDir=0;
+      actor.y=surface(mask,x,actor.y-4);actor.x=x;moved++;
+    }
+    return moved;
   }
   function surface(mask,x,footY){
     const column=clamp(Math.round(x),0,width-1);
@@ -111,8 +126,8 @@ const Arena = (() => {
       const gravity=steep?390*slope/(1+slope*slope):0;
       const friction=(steep?29:122)*step,accelerated=state.speed+gravity*step;
       state.speed=Math.sign(accelerated)*Math.min(220,Math.max(0,Math.abs(accelerated)-friction));
-      const nextX=clamp(actor.x+state.speed*step,42,width-42),nextY=surface(mask,nextX,actor.y);
-      if(Math.abs(nextX-other.x)<70||nextY<actor.y-5||Math.abs(nextX-actor.x)<.0001){
+      const nextX=clamp(actor.x+state.speed*step,actorMargin,width-actorMargin),nextY=surface(mask,nextX,actor.y);
+      if((Math.abs(nextX-other.x)<spacing&&Math.abs(nextX-other.x)<Math.abs(actor.x-other.x))||nextY<actor.y-5||Math.abs(nextX-actor.x)<.0001){
         state.stopped=true;break;
       }
       actor.x=nextX;actor.y=nextY;
@@ -123,10 +138,70 @@ const Arena = (() => {
     const dir=other.x>=actor.x?1:-1, rad=angle*Math.PI/180, speed=210+5.25*power;
     return {x:actor.x+dir*51,y:actor.y-73,vx:dir*speed*Math.cos(rad),vy:-speed*Math.sin(rad),power,dir};
   }
-  function advance(mask,b,op,dt){
+  function makeFlyers(mask,random=Math.random){
+    const lanes=[
+      [62,307,286,42,6,'#ef9953'],[653,898,258,54,7,'#ef9953'],
+      [56,904,157,86,8,'#59cabd'],[42,918,80,138,9,'#ab9aef']
+    ];
+    return lanes.map(([left,right,altitude,speed,amplitude,color],i)=>{
+      const start=i<2?(.26+.42*random()):random();
+      const f={left,right,altitude,speed,amplitude,color,r:13,state:'flying',
+        offset:(start+(random()<.5?0:1))*(right-left),
+        phase:random()*Math.PI*2,wave:185+random()*75,angle:0};
+      for(let x=left;x<=right;x++)f.altitude=Math.min(f.altitude,ground(mask,x)-f.r-amplitude-5);
+      Object.assign(f,flyPosition(f,0));return f;
+    });
+  }
+  function flyPosition(f,time){
+    // Round each reversal over a short distance, preserving cruise speed between the turns.
+    const span=f.right-f.left,period=2*span,travel=(f.offset+time*f.speed)%period;
+    const sign=travel<span?1:-1,u=sign>0?travel:period-travel,turn=14;
+    const near=Math.min(u,span-u);
+    let at=u,speed=f.speed;
+    if(near<turn){
+      const offset=turn/2+near*near/(2*turn);
+      at=u<span/2?offset:span-offset;speed*=near/turn;
+    }
+    const x=f.left+at;
+    return {x,y:f.altitude+f.amplitude*Math.sin(x*2*Math.PI/f.wave+f.phase),vx:sign*speed};
+  }
+  function dropFlyer(f,ball,time){
+    Object.assign(f,flyPosition(f,time));f.state='falling';
+    f.vx=f.vx*.27+ball.vx*.065;f.vy=30;f.spin=ball.dir*3.4;
+  }
+  function updateFlyers(flyers,mask,time,dt){
+    for(const f of flyers){
+      if(f.state==='flying'){Object.assign(f,flyPosition(f,time));continue}
+      if(f.state==='landed'){
+        if(solid(mask,f.x,f.y+f.r)||f.y+f.r>=floor)continue;
+        f.state='falling';f.vx=0;f.vy=0;
+      }
+      const steps=Math.ceil(dt*120);
+      for(let i=0;i<steps;i++){
+        const d=dt/steps;
+        f.x=clamp(f.x+f.vx*d,f.r,width-f.r);f.y+=f.vy*d+255*d*d;
+        f.vy+=510*d;f.angle+=f.spin*d;
+        if(solid(mask,f.x,f.y+f.r)||f.y+f.r>=floor){
+          f.y=surface(mask,f.x,f.y+f.r)-f.r+2;f.state='landed';break;
+        }
+      }
+    }
+  }
+  function advance(mask,b,op,dt,flyers=null,startTime=0){
     const count=Math.ceil(dt*Math.max(Math.abs(b.vx),Math.abs(b.vy),100)/2);
     for(let i=0;i<count;i++){
       const d=dt/count;b.x+=b.vx*d;b.y+=b.vy*d+gravity*d*d/2;b.vy+=gravity*d;
+      if(flyers){
+        const time=startTime+(i+1)*d;
+        for(const f of flyers){
+          if(f.state!=='flying')continue;
+          if(b.x<f.left-22||b.x>f.right+22||Math.abs(b.y-f.altitude)>f.amplitude+f.r+7)continue;
+          const p=flyPosition(f,time);
+          if((p.x-b.x)**2+(p.y-b.y)**2<=(f.r+7)**2){
+            b.flyer=f;b.hitTime=time;return 'flyer';
+          }
+        }
+      }
       if(!b.dodged&&((b.x-op.x)/20)**2+((b.y-(op.y-54))/55)**2<=1)return 'hit';
       if(solid(mask,b.x,b.y)||solid(mask,b.x,b.y+3))return 'snow';
       if(b.x<-25||b.x>width+25||b.y>height+20)return 'out';
@@ -145,7 +220,7 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*8,8,78),power:clamp(best.power+(random()-.5)*10,12,100)};
   }
-  return {width,height,floor,gravity,clamp,generate,solid,ground,walk,crater,grade,fall,slide,dodgeChance,shot,advance,aimBot};
+  return {width,height,floor,gravity,clamp,generate,solid,ground,walk,crater,grade,fall,slide,dodgeChance,shot,advance,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers};
 })();
 </script><script>'use strict';
 (() => {
@@ -172,6 +247,9 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   const mini=get('mini'), miniCtx=mini.getContext('2d');
   let recoil=null,evade=null,hoverAim=false,mapGround=[],mapKey='';
   const hitEdges={};
+  let flyers=[],flightTime=0;
+  let miniProjection=null;
+  const miniBase=document.createElement('canvas'),miniBaseCtx=miniBase.getContext('2d');
   function sizeCamera(){
     const rect=canvas.getBoundingClientRect();
     camera.width=Math.max(1,rect.width);camera.height=Math.max(1,rect.height);
@@ -195,6 +273,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     camera.view=view;
     const b=get('overview');b.textContent=view==='play'?'Обзор':'К игроку';b.setAttribute('aria-pressed',String(view!=='play'));
   }
+  function grabRadius(zoom){return Math.max(28,Math.min(40*zoom,camera.width*.14))}
   function follow(dt,snap=false){
     if(camera.view==='free'||drag?.kind==='pull')return;
     const w=camera.width,h=camera.height,actor=players[turn],dir=Math.sign(players[1-turn].x-actor.x)||1;
@@ -206,16 +285,19 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     }else if(focus){
       z=nearZoom()*.91;x=focus.x;y=focus.y-h*.10/z;
     }else{
-      x=actor.x+dir*w*.12/z;y=actor.y-h*.26/z;
+      x=actor.x-dir*grabRadius(z)/z;y=actor.y-h*.26/z;
     }
     const halfW=w/2/z,halfH=h/2/z;
     if(camera.view!=='wide'){
-      x=bound(x,halfW,W-halfW);
+      if(ball||focus)x=bound(x,halfW,W-halfW);
       y=bound(y,(ball||focus)?-230+halfH:halfH,H-halfH);
     }
     const blend=snap?1:1-Math.exp(-dt*(ball?9.5:5.8));
     camera.zoom+=(z-camera.zoom)*blend;
     camera.x+=(x-camera.x)*blend;camera.y+=(y-camera.y)*blend;
+    if(mode==='aim'&&camera.view==='play'){
+      camera.x=actor.x-dir*grabRadius(camera.zoom)/camera.zoom;
+    }
     // Keep a fast projectile inside the frame even while the camera is changing scale.
     if(ball&&camera.view==='play'){
       const dx=w*.39/camera.zoom,dy=h*.38/camera.zoom;
@@ -254,7 +336,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   }
   function startRound(){
     if(!ready)return;clearGesture(false);recoil=null;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;hitId=null;activeShot=null;round++;
-    seedPlace=get('place').value;mask=Arena.generate();paintSnow();
+    seedPlace=get('place').value;mask=Arena.generate();paintSnow();flightTime=0;flyers=Arena.makeFlyers(mask);
     const id=get('who').value,other=ids.find(i=>i!==id);
     players=[id,other].map((n,i)=>{const x=i?798:160;return {id:n,hp:stats[n].health,x,y:Arena.ground(mask,x)}});
     if(get('result').open)get('result').close();lastAim=[38,76];beginTurn(0);follow(1,true);
@@ -290,12 +372,15 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const damage=Math.round(stats[players[turn].id].force*(.34+.66*b.power/100));
       focus.damage=damage;target.hp=Math.max(0,target.hp-damage);hitId=target.id;recoil=Arena.fall(mask,target,b);
       setStatus('Попадание · −'+damage+' здоровья');burst(b.x,b.y,kind);
+    }else if(kind==='flyer'){
+      const f=b.flyer;Arena.dropFlyer(f,b,b.hitTime);focus.flyer=f;
+      burst(b.x,b.y,kind);setStatus('Мишень сбита!');
     }else if(kind==='snow'){
       Arena.crater(mask,b.x,b.y,17+b.power*.33+(stats[players[turn].id].force-25)*.37);
       for(const a of players)a.y=Arena.ground(mask,a.x,a.y-1);
       paintSnow();burst(b.x,b.y,kind);setStatus('Снежок разбил укрытие');
     }else setStatus('Снежок пролетел мимо');
-    if(b.dodged)setStatus('Уворот! Снежок пролетел дальше');
+    if(b.dodged&&kind!=='flyer')setStatus('Уворот! Снежок пролетел дальше');
     ball=null;trail=[];updateHud();
   }
   const rewards={force:['Сила','+5 к урону',5],speed:['Скорость','+1 шаг, шанс уворота до 40%',1],health:['Здоровье','+20 к запасу',20]};
@@ -318,6 +403,11 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   }
   function animate(dt){
     clock+=dt;
+    if(mode!=='won'){flightTime+=dt;Arena.updateFlyers(flyers,mask,flightTime,dt)}
+    if(focus?.flyer){
+      const f=focus.flyer;focus.x=f.x;focus.y=f.y;
+      if(f.state==='landed'&&focus.landedAt==null)focus.landedAt=clock;
+    }
     for(const f of particles){f.age+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=220*dt}
     particles=particles.filter(f=>f.age<.52);
     if(mode==='bot'&&clock>.78){
@@ -346,19 +436,20 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const step=launchNow?Math.min(dt,clock-RELEASE):dt;
       if(!ball.checkedDodge&&Math.abs(ball.x-target.x)<Math.abs(ball.vx)*.14+26){
         const ahead={...ball};
-        if(Arena.advance(mask,ahead,target,.14)==='hit'){
+        if(Arena.advance(mask,ahead,target,.14,flyers,flightTime-step)==='hit'){
           ball.checkedDodge=true;
           if(Math.random()<Arena.dodgeChance(stats[target.id].speed)){
             ball.dodged=true;evade={id:target.id,time:0};setStatus('Уворот!');
           }
         }
       }
-      const event=Arena.advance(mask,ball,target,step);if(event)impact(event);
+      const event=Arena.advance(mask,ball,target,step,flyers,flightTime-step);if(event)impact(event);
     }
     if(activeShot.power>=95&&clock>=1.21&&activeShot.actor.x===activeShot.originX){
       Arena.walk(mask,activeShot.actor,activeShot.dir,players[1-turn]);activeShot.originX=NaN;
     }
-    if(releaseDone&&!ball&&lastImpact&&(!recoil||recoil.done)&&clock>Math.max(impactAt+1.23,activeShot.power>=95?1.86:1.26)){
+    const landingShown=!focus?.flyer||(focus.landedAt!=null&&clock-focus.landedAt>.32);
+    if(releaseDone&&!ball&&lastImpact&&landingShown&&(!recoil||recoil.done)&&clock>Math.max(impactAt+1.23,activeShot.power>=95?1.86:1.26)){
       if(players[1-turn].hp===0)finish();else beginTurn(1-turn);
     }
   }
@@ -466,9 +557,19 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const rect=mini.getBoundingClientRect(),width=Math.round(rect.width),height=Math.round(rect.height);
     if(!width||!height)return;
     const key=[width,height,camera.dpr,get('angle').value,get('power').value,...players.map(a=>a.x+','+a.y)].join('|');
-    if(key===mapKey)return;mapKey=key;
-    mini.width=Math.round(width*camera.dpr);mini.height=Math.round(height*camera.dpr);
-    const c=miniCtx;c.setTransform(camera.dpr,0,0,camera.dpr,0,0);
+    if(key!==mapKey){
+      mapKey=key;mini.width=miniBase.width=Math.round(width*camera.dpr);mini.height=miniBase.height=Math.round(height*camera.dpr);
+      drawMapBase(width,height);
+    }
+    miniCtx.setTransform(camera.dpr,0,0,camera.dpr,0,0);miniCtx.drawImage(miniBase,0,0,width,height);
+    for(const f of flyers){
+      if(f.state==='landed')continue;
+      miniCtx.beginPath();miniCtx.arc(miniProjection.x(f.x),miniProjection.y(f.y),2.6,0,2*Math.PI);
+      miniCtx.fillStyle=f.color;miniCtx.fill();miniCtx.lineWidth=1;miniCtx.strokeStyle='#112b3d';miniCtx.stroke();
+    }
+  }
+  function drawMapBase(width,height){
+    const c=miniBaseCtx;c.setTransform(camera.dpr,0,0,camera.dpr,0,0);
     c.fillStyle='#153348';c.fillRect(0,0,width,height);
     const launch=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value);
     const arc=[{x:launch.x,y:launch.y}];
@@ -478,8 +579,9 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       arc.push({x:launch.x,y:launch.y});
       if(end||Math.abs(launch.x-arc[0].x)>=maxLength)break;
     }
-    const ceil=Math.min(...arc.map(p=>p.y),...mapGround.map(p=>p.y-95))-15;
+    const ceil=Math.min(60,...arc.map(p=>p.y),...mapGround.map(p=>p.y-95))-15;
     const X=x=>9+(width-18)*x/W,Y=y=>16+(height-20)*(y-ceil)/(H-ceil);
+    miniProjection={x:X,y:Y};
     c.fillStyle='#9ac0cd';c.beginPath();c.moveTo(X(0),height);
     for(const pt of mapGround)c.lineTo(X(pt.x),Y(pt.y));
     c.lineTo(X(W),height);c.closePath();c.fill();
@@ -497,6 +599,19 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       c.fillText(a.id,x,flagY-1);
     }
   }
+  function drawFlyer(f){
+    ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.angle);
+    circle(0,0,f.r,f.color,'#1d3647');
+    ctx.strokeStyle='#fff9e8';ctx.lineWidth=2;ctx.beginPath();
+    ctx.arc(0,0,f.r*.58,0,2*Math.PI);ctx.stroke();circle(0,0,2.1,'#243847');
+    ctx.restore();
+  }
+  function drawSideExtension(back,rightSide){
+    const edge=rightSide?W:0;
+    ctx.save();ctx.translate(edge*2,0);ctx.scale(-1,1);ctx.drawImage(back,0,0,W,H);ctx.restore();
+    // Extend the edge snow depth into the space used for the pulling gesture.
+    ctx.drawImage(ink,rightSide?W-1:0,0,1,H,rightSide?W:-W,0,W,H);
+  }
   function render(){
     const w=camera.width,h=camera.height,z=camera.zoom,back=images['location-'+seedPlace];
     ctx.setTransform(camera.dpr,0,0,camera.dpr,0,0);
@@ -505,13 +620,17 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     else{ctx.fillStyle=skyColors[seedPlace][1];ctx.fillRect(0,0,w,h)}
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.translate(-camera.x,-camera.y);
     const top=camera.y-h/(2*z),bottom=camera.y+h/(2*z);
+    const left=camera.x-w/(2*z),right=camera.x+w/(2*z);
     if(top<0&&!matte){
       const sky=ctx.createLinearGradient(0,-320,0,0);
       sky.addColorStop(0,skyColors[seedPlace][0]);sky.addColorStop(1,skyColors[seedPlace][1]);
-      ctx.fillStyle=sky;ctx.fillRect(0,top,W,-top+1);
+      ctx.fillStyle=sky;ctx.fillRect(left,top,right-left,-top+1);
     }
-    if(bottom>H&&!matte){ctx.fillStyle=seedPlace==='2'?'#aaaaca':'#b8d2dc';ctx.fillRect(0,H-1,W,bottom-H+2)}
+    if(bottom>H&&!matte){ctx.fillStyle=seedPlace==='2'?'#aaaaca':'#b8d2dc';ctx.fillRect(left,H-1,right-left,bottom-H+2)}
+    if(!matte&&left<0)drawSideExtension(back,false);
+    if(!matte&&right>W)drawSideExtension(back,true);
     ctx.drawImage(back,0,0,W,H);ctx.drawImage(ink,0,0);
+    for(const f of flyers)drawFlyer(f);
     if(mode==='aim'){
       drawPrevious(ghosts[turn]);
       const preview=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value);
@@ -604,8 +723,14 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       setCamera('free');return;
     }
     const a=players[0],feet=screen(a.x,a.y),head=screen(a.x,a.y-106);
-    const onActor=Math.abs(p.x-feet.x)<=Math.max(28,camera.zoom*40)&&p.y>=head.y-12&&p.y<=feet.y+12;
+    const onActor=Math.abs(p.x-feet.x)<=grabRadius(camera.zoom)&&p.y>=head.y-12&&p.y<=feet.y+12;
     if(onActor){
+      if(camera.view!=='play'){
+        const facing=Math.sign(players[1].x-a.x)||1;
+        setCamera('play');follow(1,true);
+        const reserve=facing>0?p.x:camera.width-p.x;
+        if(reserve<camera.width/2){clearGesture(false);return}
+      }
       drag={kind:'pull',id:e.pointerId,start:p,point:p,original:[get('angle').value,get('power').value],active:false};
     }else drag={kind:'pan',id:e.pointerId,start:p,point:p,active:false};
   });
