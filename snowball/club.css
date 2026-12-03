@@ -141,3 +141,10 @@ html.court-immersive,html.court-immersive body{height:100dvh;overflow:hidden}.co
 .roster-level[hidden]{display:none}
 
 #briefing .flag-head{justify-content:flex-start}.briefing-rules{display:block;padding:12px 15px}.briefing-rules dd:last-child{margin-bottom:0}
+
+.stage-row,.stage-row>div{display:flex;align-items:center;gap:4px}.stage-row{justify-content:space-between;font-weight:700;grid-column:1/-1}
+.stage-row input,.stage-row button{font:inherit;text-align:center;color:#16432e;background:#fff2cf;border:1px solid #aa8747;border-radius:4px;min-height:40px}
+.stage-row input{width:3.6em;appearance:textfield;-moz-appearance:textfield}.stage-row input::-webkit-inner-spin-button{appearance:none}
+.stage-row button{min-width:40px;font-size:21px;cursor:pointer}.menu-return{display:inline-flex;align-items:center;min-height:44px;margin-right:16px;color:var(--cream);text-underline-offset:3px}
+#courseLabel{font-weight:550}.court-tools a.round-btn{text-decoration:none}
+@media (orientation:landscape) and (max-height:530px){#toolButtons{max-height:calc(100dvh - 135px);overflow-y:auto;scrollbar-width:thin}}

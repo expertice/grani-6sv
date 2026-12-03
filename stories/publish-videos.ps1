@@ -5,12 +5,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 # Work in a fresh checkout so other local changes are never included in the publication.
-$ids = @('14854829116081', '14906988563121', '17150188456625', '18278669486769', '21904929655488')
-$inputs = foreach ($id in $ids) {
-    $source = Join-Path $SourceDirectory ($id + '.mp4')
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing source: $source" }
-    (Resolve-Path -LiteralPath $source).Path
-}
 foreach ($tool in @('git','ffmpeg','ffprobe')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is required on PATH." }
 }
@@ -26,7 +20,16 @@ $media = Join-Path $checkout 'stories/media'
 $catalogText = [IO.File]::ReadAllText((Join-Path $checkout 'stories/catalog.js'))
 $json = $catalogText.Substring($catalogText.IndexOf('=') + 1).Trim().TrimEnd(';')
 $previous = @((ConvertFrom-Json -InputObject $json))
-if ($previous.Count -ne $ids.Count) { throw 'The gallery catalog no longer matches these five sources.' }
+$ids = @(foreach ($story in $previous) {
+    if ($story.src -notmatch '^media/([0-9]+)\.mp4$') { throw "Invalid movie path: $($story.src)" }
+    $Matches[1]
+})
+if (-not $ids.Count -or (@($ids | Select-Object -Unique).Count -ne $previous.Count)) { throw 'Empty catalog or duplicate movies.' }
+$inputs = @(foreach ($id in $ids) {
+    $source = Join-Path $SourceDirectory ($id + '.mp4')
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing source: $source" }
+    (Resolve-Path -LiteralPath $source).Path
+})
 $entries = @()
 for ($i = 0; $i -lt $inputs.Count; $i++) {
     $id = $ids[$i]

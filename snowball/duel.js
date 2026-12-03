@@ -35,7 +35,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     normal:{label:'Обычная', relief:1, offset:0, note:'Сугробы растут постепенно. Новые помехи открываются по ходу серии.'},
     hard:{label:'Сложная', relief:1.35, offset:2, note:'Высокие сугробы. После первого уровня птицы и помехи появятся раньше.'}
   };
-  let course='normal', draftCourse=course, fieldStage=1;
+  let course='normal', draftCourse=course, fieldStage=1, pendingField=null;
   try {
     const saved=localStorage.getItem('snow226-course-v1');
     if(Object.hasOwn(terrainLevels,saved))course=draftCourse=saved;
@@ -45,18 +45,23 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     difficulty=rosterDifficulty.value;
     try{localStorage.setItem('snow226-bot-level-v1',difficulty)}catch{}
   };
-  function untouchedRound(){
-    return ready&&mode==='aim'&&turnNumber===1&&!turn&&moves===strideCount(players[0])&&!gifts.boxes.length;
+  function canReshape(){
+    return (mode==='aim'||mode==='bot')&&!ball&&!players.some(a=>a.fall)&&
+      !flyers.some(f=>f.offender!=null&&['falling','landed','revenge'].includes(f.state));
+  }
+  function showFieldBadge(){
+    get('courseLabel').textContent=terrainLevels[course].label;
+    const label='Уровень '+stage+' · '+terrainLevels[course].label+' сложность площадки';
+    get('openVenue').title=label;
+    get('openVenue').setAttribute('aria-label',label);
   }
   function showDifficulty(){
     const index=levelKeys.indexOf(draftCourse),profile=terrainLevels[draftCourse];
     knob.style.setProperty('--angle',((index-1)*65)+'deg');
     knob.setAttribute('aria-valuenow',String(index+1));
     knob.setAttribute('aria-valuetext',profile.label);
-    get('courseNote').textContent=profile.note+(!ready||untouchedRound()?'':' Выбор вступит в силу со следующего раунда.');
-    const summary='Сложность уровня: '+terrainLevels[course].label;
-    get('openVenue').title=summary;
-    get('openVenue').setAttribute('aria-label',summary);
+    get('courseNote').textContent=profile.note+(ready&&!canReshape()?' Площадка сменится по завершении действия.':'');
+    showFieldBadge();
     for(const button of levelStops)button.setAttribute('aria-pressed',String(button.dataset.setting===draftCourse));
   }
   function changeDifficulty(value){
@@ -220,12 +225,28 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const profile=terrainLevels[course];
     fieldStage=stage===1?1:Math.max(1,stage+profile.offset);
     mask=Arena.generate(Math.random,stage,profile.relief);
-    seedPlace=get('place').value;paintSnow();flightTime=0;
+    paintSnow();flightTime=0;guideCacheKey='';
     for(const actor of players)actor.y=Arena.ground(mask,actor.x);
     flyers=fieldStage<5?[]:Arena.makeFlyers(mask).filter((f,i)=>i===0||(i===2&&fieldStage>=6)||(i===3&&fieldStage>=7)||(i===1&&fieldStage>=10));
     gifts=SnowGifts.field();
     if(fieldStage>=4)SnowGifts.plant(gifts,players,mask,Math.random,Math.min(3,fieldStage-3));
     fieldItems=FieldKit.place(fieldStage,mask,gifts.trees);
+  }
+  function applyFieldSelection(){
+    const choice=pendingField;
+    if(!choice)return;
+    pendingField=null;
+    course=choice.course;
+    seedPlace=choice.place;
+    if(choice.stage!==null){stage=choice.stage;Club.data.stage=stage;Club.save()}
+    try{localStorage.setItem('snow226-course-v1',course)}catch{}
+    showFieldBadge();
+  }
+  function reshape(){
+    applyFieldSelection();buildField();
+    actionCam=null;focus=null;ghosts=[[],[]];track=[];botSteps=null;
+    updateHud();follow(1,true);introduceField();
+    setStatus('Уровень '+stage+' · '+terrainLevels[course].label+' площадка');
   }
   function introduceField(){
     for(const p of gifts.trees)Club.discover('tree'+(p.cell-3));
@@ -234,7 +255,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   }
   function startRound(deferHelp=false){
     if(!ready)return;actionCam=null;MouthSounds.stop();clearGesture(false);walking=null;botSteps=null;turnNumber=0;defeated=null;noticeUntil=0;get('birdNews').hidden=true;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;activeShot=null;round++;
-    stage=Club.data.stage;
+    stage=Club.data.stage;applyFieldSelection();showFieldBadge();
     players=[Club.data.hero,Club.botHero()].map((n,i)=>({id:n,hp:stats[n].health,x:i?798:160,launch:DuelActors.launch(n),skip:0}));
     players[0].prize=Club.data.prize;players[1].prize=botPrize;botPrize=null;
     buildField();
@@ -293,7 +314,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function throwBall(angle,power,windup=0){
     if((mode!=='aim'&&mode!=='bot')||!Number.isFinite(power)||power<=0)return;
     power=Math.min(power,players[turn].wet?80:100);
-    const aimedOrigin=!turn?aimingPose().origin:null;
+    const aimedOrigin=!turn?aimingPose().eye:null;
     if(!turn)lastAim=[angle,power];hoverAim=false;
     const a=players[turn];activeShot={angle,power,aimedOrigin,actor:a,dir:Arena.throwDirection(a,players[1-turn],angle),originX:a.x,started:elapsed-windup,stepped:false,riseAt:null,clip:DuelActors.throwClip(power)};
     clearGesture(false);setCamera('play');focus=null;track=[];sampleAt=0;
@@ -445,6 +466,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function animate(dt){
     clock+=dt;elapsed+=dt;
     if(mode==='won')return;
+    if(pendingField&&canReshape()){reshape();if(Club.paused())return}
     if(mode!=='ending'){
       if(fieldStage>=3){
         const oldBox=gifts.boxes[0];SnowGifts.tick(gifts,dt,players,mask);
@@ -470,7 +492,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       if(botSteps>0){
         botSteps--;if(startStep(Math.sign(players[0].x-players[1].x)))return;botSteps=0;
       }
-      const aim=Arena.aimBot(mask,players[1],players[0],Math.random,difficulty,sampleProps,stage,flightTime);throwBall(aim.angle,aim.power);return;
+      const aim=Arena.aimBot(mask,players[1],players[0],Math.random,difficulty,sampleProps,undefined,flightTime);throwBall(aim.angle,aim.power);return;
     }
     if(mode!=='shot')return;
     if(evade){evade.time+=dt;if(evade.time>.82)evade=null}
@@ -560,7 +582,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const anchor=offset=>({x:a.x+dir*offset.x*growth,y:a.y-offset.y*growth});
     return {dir,clip,frame,pose,origin:anchor(DuelActors.handOffset(pose)),eye:anchor(DuelActors.eyeOffset(a.id,pose))};
   }
-  function aimBall(aim){const b=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value,aim.origin);b.press=players[0].prize==='press';return b}
+  function aimBall(aim){const b=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value,aim.eye);b.press=players[0].prize==='press';return b}
   function forecast(aim,step,count,limit=Infinity){
     if(Number(get('power').value)<=0)return [];
     const b=aimBall(aim),points=[{x:b.x,y:b.y}],full=players[0].prize==='board'&&!players[0].hat;
@@ -568,15 +590,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const end=Arena.advance(mask,b,players[1],step,flyers,flightTime+i*step,sampleProps);
       points.push({x:b.x,y:b.y});if(end||(!full&&Math.abs(b.x-points[0].x)>=limit))break;
     }
-    // The sight begins at the eye and joins the simulated flight from the hand.
-    const delta={x:aim.eye.x-aim.origin.x,y:aim.eye.y-aim.origin.y};
-    const distances=[0];
-    for(let i=1;i<points.length;i++)distances.push(distances[i-1]+distance(points[i],points[i-1]));
-    const join=Math.min(100,distances.at(-1))||1;
-    return points.map((point,i)=>{
-      const offset=1-smooth(distances[i]/join);
-      return {x:point.x+delta.x*offset,y:point.y+delta.y*offset};
-    });
+    return points;
   }
   function drawActor(a,i,aim){
     const facing=Math.sign(players[1-i].x-a.x)||1;
@@ -655,9 +669,9 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function guideArc(aim){
     const actor=players[0],distanceToOpponent=Math.abs(players[1].x-actor.x);
     const key=[round,turnNumber,Math.floor(flightTime*12),get('angle').value,get('power').value,actor.hat,actor.prize,
-      distanceToOpponent,Math.round(aim.eye.x),Math.round(aim.eye.y),Math.round(aim.origin.x),Math.round(aim.origin.y)].join('|');
+      distanceToOpponent,Math.round(aim.eye.x),Math.round(aim.eye.y)].join('|');
     if(key!==guideCacheKey){
-      guidePoints=forecast(aim,.035,actor.hat?4:24,actor.hat?65:Math.min(380,distanceToOpponent*.58));
+      guidePoints=forecast(aim,1/60,actor.hat?9:51,actor.hat?65:Math.min(380,distanceToOpponent*.58));
       guideCacheKey=key;
     }
     return guidePoints;
@@ -839,7 +853,6 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     render();requestAnimationFrame(frame);
   }
   get('left').onclick=()=>move(-1);get('right').onclick=()=>move(1);get('throw').onclick=()=>{if(mode==='aim')throwBall(+get('angle').value,+get('power').value)};
-  get('place').onchange=()=>{if(!ready)return;seedPlace=get('place').value;paintSnow();render()};
   get('again').onclick=()=>{if(mode==='won')startRound()};
   get('result').addEventListener('cancel',e=>e.preventDefault());
   function clearGesture(restore){
@@ -948,14 +961,29 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     fold.setAttribute('aria-expanded',String(!toolButtons.hidden));
     fold.setAttribute('aria-label',fold.title=toolButtons.hidden?'Развернуть кнопки':'Свернуть кнопки');
   };
-  get('openVenue').onclick=()=>{if(ready&&!Club.paused()){clearGesture(true);draftCourse=course;showDifficulty();venue.showModal()}};
+  const stageInput=get('fieldNumber');
+  function stepStage(by){
+    const value=stageInput.valueAsNumber;
+    stageInput.value=String(Math.max(1,(Number.isSafeInteger(value)?value:stage)+by));
+  }
+  get('stageDown').onclick=()=>stepStage(-1);
+  get('stageUp').onclick=()=>stepStage(1);
+  get('openVenue').onclick=()=>{
+    if(!ready||Club.paused())return;
+    clearGesture(true);draftCourse=pendingField?.course??course;
+    stageInput.value=pendingField?.stage??stage;
+    get('place').value=pendingField?.place??seedPlace;
+    showDifficulty();venue.showModal();
+  };
   get('venueClose').onclick=()=>venue.close();
   get('resume').onclick=()=>{
-    const changed=course!==draftCourse, rebuild=changed&&untouchedRound();
-    course=draftCourse;
-    try{localStorage.setItem('snow226-course-v1',course)}catch{}
-    showDifficulty();
-    if(rebuild){buildField();follow(1,true);render();introduceField()}
+    const number=stageInput.valueAsNumber;
+    if(!stageInput.reportValidity()||!Number.isSafeInteger(number))return;
+    const place=get('place').value;
+    pendingField=course===draftCourse&&number===stage&&place===seedPlace?null:{
+      course:draftCourse,stage:number===stage?null:number,place
+    };
+    if(pendingField&&canReshape())reshape();
     venue.close();
   };
   get('fine').onclick=()=>{

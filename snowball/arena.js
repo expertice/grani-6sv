@@ -275,9 +275,9 @@ const Arena = (() => {
     normal:{angleStep:4,powerStep:3,scatterAngle:8,scatterPower:10,noise:9,walkChance:.54,maxWalk:3},
     hard:{angleStep:3,powerStep:2,scatterAngle:2,scatterPower:3,noise:2,walkChance:.65,maxWalk:3}
   };
-  function aimBot(mask,actor,other,random=Math.random,level='normal',props=null,stage=5,now=0){
+  function aimBot(mask,actor,other,random=Math.random,level='normal',props=null,_legacyStage=5,now=0){
     const cfg=botLevels[level]||botLevels.normal;
-    const spread=clamp(1.48-.085*(stage-1),.68,1.48),maxPower=actor.wet?80:100;
+    const maxPower=actor.wet?80:100;
     let best={angle:42,power:74},bestCost=Infinity;
     for(let a=22;a<=70;a+=cfg.angleStep){for(let p=30;p<=maxPower;p+=cfg.powerStep){
       const b=shot(actor,other,a,p);b.press=actor.prize==='press';let nearest=Infinity,event='';
@@ -288,7 +288,7 @@ const Arena = (() => {
       const cost=(event==='hit'?-80:0)+nearest+.04*Math.abs(a-42)+random()*cfg.noise;
       if(cost<bestCost){best={angle:a,power:p};bestCost=cost}
     }}
-    return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle*spread,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower*spread,12,maxPower)};
+    return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,maxPower)};
   }
   return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,birdFromBox,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();
