@@ -233,10 +233,19 @@ const Arena = (() => {
           }
         }
       }
-      if(!b.dodged&&((b.x-op.x)/20)**2+((b.y-(op.y-54))/55)**2<=1)return 'hit';
+      if(!b.dodged&&((b.x-op.x)/20)**2+((b.y-(op.y-54))/55)**2<=1){
+        b.hitTime=startTime+(i+1)*d;return 'hit';
+      }
       if(solid(mask,b.x,b.y)||solid(mask,b.x,b.y+3))return 'snow';
       if(b.x<-25||b.x>width+25||b.y>height+20)return 'out';
     }return '';
+  }
+  // Probe the same moving silhouettes, snow mask and player capsule as the live shot.
+  function upcomingContact(mask,ball,target,flyers,time){
+    const probe={...ball};
+    const kind=advance(mask,probe,target,.18,flyers,time);
+    if(kind!=='hit'&&kind!=='flyer')return null;
+    return {kind,x:probe.x,lead:probe.hitTime-time,species:probe.flyer?.species};
   }
   const botLevels={
     easy:{angleStep:8,powerStep:7,scatterAngle:19,scatterPower:24,noise:21,walkChance:.30,maxWalk:1},
@@ -257,5 +266,5 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,100)};
   }
-  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,shot,advance,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
+  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,shot,advance,upcomingContact,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();

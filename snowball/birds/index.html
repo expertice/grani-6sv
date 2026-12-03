@@ -4,14 +4,15 @@
 *{box-sizing:border-box}body{margin:0;min-height:100svh;background:#e9f2f3;color:#193643;font:16px/1.4 system-ui,sans-serif;display:grid;align-content:center;justify-items:center;padding:clamp(12px,4vw,36px)}main{width:min(650px,100%)}a{color:#23666b;font-weight:650;font-size:14px;text-decoration:none}a:hover{text-decoration:underline}header{display:flex;align-items:end;justify-content:space-between;margin:16px 0 12px;gap:12px}h1{font-family:Georgia,serif;font-size:clamp(36px,7vw,56px);line-height:1;margin:0;font-weight:600;letter-spacing:-.04em}select,button{font:inherit;border-radius:10px;min-height:44px}select{color:#193643;background:#f8fcfb;border:1px solid #acbfc3;padding:6px 12px;cursor:pointer}section{overflow:hidden;background:#fcfdf9;border:1px solid #adbec1;border-radius:15px;box-shadow:0 6px 22px #3049550c}canvas{display:block;width:100%;aspect-ratio:250/166;background:#d7e8ee}footer{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px;border-top:1px solid #ccdbde}p{margin:0}#lane{color:#546d75;font-size:13px}#state{font-weight:650}button{padding:9px 16px;font-weight:700;color:white;border:0;background:#14666c;cursor:pointer}button:disabled{background:#dce7e7;color:#49636c;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d48738;outline-offset:2px}
 @media(max-height:520px) and (orientation:landscape){main{width:min(480px,95vw)}header{margin:4px 0}h1{font-size:30px}canvas{max-height:53svh}body{padding:4px}}
 nav{display:flex;align-items:center;justify-content:space-between}nav label{display:flex;gap:6px;align-items:center;min-height:36px;font-size:14px;color:#23666b;cursor:pointer}nav input{accent-color:#14666c}</style></head>
-<body><main><nav><a href="../?v=flight2">← К дуэли</a><label><input id="sound" type="checkbox" checked> Звук</label></nav><header><h1>Птицы</h1><select id="species" aria-label="Вид птицы"><option value="sparrow">Воробей</option><option value="crow">Ворона</option><option value="gull">Чайка</option></select></header>
+<body><main><nav><a href="../?v=splat1">← К дуэли</a><label><input id="sound" type="checkbox" checked> Звук</label></nav><header><h1>Птицы</h1><select id="species" aria-label="Вид птицы"><option value="sparrow">Воробей</option><option value="crow">Ворона</option><option value="gull">Чайка</option></select></header>
 <section aria-label="Просмотр анимаций птицы"><canvas id="scene" width="750" height="498" role="img" aria-label="Полёт, попадание снежка и приземление выбранной птицы"></canvas><footer><div><p id="lane"></p><p id="state" role="status">Загрузка…</p></div><button id="throw" type="button" disabled>Сбить снежком</button></footer></section></main>
-<script src="../mouth-sounds.js?v=flight2"></script><script src="../birds.js?v=flight2"></script><script src="../snow-effects.js?v=flock1"></script><script src="../arena.js?v=flight2"></script><script>
+<script src="../mouth-sounds.js?v=splat1"></script><script src="../birds.js?v=splat1"></script><script src="../snow-effects.js?v=flock1"></script><script src="../arena.js?v=splat1"></script><script>
 'use strict';
 (()=>{
   const get=id=>document.getElementById(id),canvas=get('scene'),ctx=canvas.getContext('2d');
   MouthSounds.bind(get('sound'));
   const W=250,H=166,mask=new Uint8Array(Arena.width*Arena.height),particles=[];
+  const offstage={x:-100,y:400};
   function level(x){return Math.round(139+2*Math.sin(x/37)+1.5*Math.cos(x/23))}
   for(let x=0;x<Arena.width;x++)for(let y=level(x);y<Arena.height;y++)mask[y*Arena.width+x]=1;
   let bird,ball=null,time=0,previous=0,ready=false,origin,description='';
@@ -40,10 +41,13 @@ nav{display:flex;align-items:center;justify-content:space-between}nav label{disp
     time+=dt;Arena.updateFlyers([bird],mask,time,dt,f=>{SnowFx.emit(particles,f.x,f.y+f.r-2,'land');MouthSounds.play('land',{species:f.species})});SnowFx.tick(particles,dt);
     if(ball){
       Arena.warnOfSnowball(mask,ball,[bird],time);
-      if(!ball.voicedFear&&bird.fear>.25){MouthSounds.play('fear',{species:bird.species});ball.voicedFear=true}
-      const event=Arena.advance(mask,ball,{x:-100,y:400},dt,[bird],time-dt);
+      if(!ball.hitCry){
+        const next=Arena.upcomingContact(mask,ball,offstage,[bird],time-dt);
+        if(next){ball.hitCry=true;if(next.lead>.025)MouthSounds.play('cry',{duration:next.lead-.010})}
+      }
+      const event=Arena.advance(mask,ball,offstage,dt,[bird],time-dt);
       if(event==='flyer'){
-        MouthSounds.play('dive',{species:bird.species});Arena.dropFlyer(bird,ball,ball.hitTime,0,1);SnowFx.emit(particles,ball.x,ball.y,'flyer',82,1);ball=null;
+        MouthSounds.play('splat',{species:bird.species});Arena.dropFlyer(bird,ball,ball.hitTime,0,1);SnowFx.emit(particles,ball.x,ball.y,'flyer',82,1);ball=null;
       }else if(event)ball=null;
     }else if(bird.state==='landed'&&bird.age>=1.55){
       MouthSounds.play('angry',{species:bird.species});Arena.retaliate(mask,bird,{x:origin.x,y:origin.y+57});
