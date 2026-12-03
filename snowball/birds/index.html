@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e9f2f3"><title>Птицы · Снежная перемена</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:#e9f2f3;color:#193643;font:16px/1.4 system-ui,sans-serif;display:grid;align-content:center;justify-items:center;padding:clamp(12px,4vw,36px)}main{width:min(650px,100%)}a{color:#23666b;font-weight:650;font-size:14px;text-decoration:none}a:hover{text-decoration:underline}header{display:flex;align-items:end;justify-content:space-between;margin:16px 0 12px;gap:12px}h1{font-family:Georgia,serif;font-size:clamp(36px,7vw,56px);line-height:1;margin:0;font-weight:600;letter-spacing:-.04em}select,button{font:inherit;border-radius:10px;min-height:44px}select{color:#193643;background:#f8fcfb;border:1px solid #acbfc3;padding:6px 12px;cursor:pointer}section{overflow:hidden;background:#fcfdf9;border:1px solid #adbec1;border-radius:15px;box-shadow:0 6px 22px #3049550c}canvas{display:block;width:100%;aspect-ratio:250/166;background:#d7e8ee}footer{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px;border-top:1px solid #ccdbde}p{margin:0}#lane{color:#546d75;font-size:13px}#state{font-weight:650}button{padding:9px 16px;font-weight:700;color:white;border:0;background:#14666c;cursor:pointer}button:disabled{background:#dce7e7;color:#49636c;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #d48738;outline-offset:2px}
+@media(max-height:520px) and (orientation:landscape){main{width:min(480px,95vw)}header{margin:4px 0}h1{font-size:30px}canvas{max-height:53svh}body{padding:4px}}
+</style></head>
+<body><main><a href="../">← К дуэли</a><header><h1>Птицы</h1><select id="species" aria-label="Вид птицы"><option value="sparrow">Воробей</option><option value="crow">Ворона</option><option value="gull">Чайка</option></select></header>
+<section aria-label="Просмотр анимаций птицы"><canvas id="scene" width="750" height="498" role="img" aria-label="Полёт, попадание снежка и приземление выбранной птицы"></canvas><footer><div><p id="lane"></p><p id="state" role="status">Загрузка…</p></div><button id="throw" type="button" disabled>Сбить снежком</button></footer></section></main>
+<script src="../birds.js?v=flock1"></script><script src="../snow-effects.js?v=flock1"></script><script src="../arena.js?v=flock1"></script><script>
+'use strict';
+(()=>{
+  const get=id=>document.getElementById(id),canvas=get('scene'),ctx=canvas.getContext('2d');
+  const W=250,H=166,mask=new Uint8Array(Arena.width*Arena.height),particles=[];
+  function level(x){return Math.round(139+2*Math.sin(x/37)+1.5*Math.cos(x/23))}
+  for(let x=0;x<Arena.width;x++)for(let y=level(x);y<Arena.height;y++)mask[y*Arena.width+x]=1;
+  let bird,ball=null,time=0,previous=0,ready=false,origin,description='';
+  const names={flying:'Полёт',falling:'Пике',landed:'Лапами вверх',revenge:'Ответный полёт',returning:'Возвращение'};
+  function state(){
+    const next=bird.state==='flying'&&bird.fear>.05?'Испуг':bird.state==='revenge'&&bird.age<.32?'Злость':names[bird.state];
+    if(next!==description){description=next;get('state').textContent=next}
+    get('throw').disabled=!ready||bird.state!=='flying'||!!ball;
+  }
+  function select(){
+    const id=get('species').value;
+    bird=Arena.makeFlyers(mask,()=>.31).find(f=>f.species===id);
+    Object.assign(bird,{left:87,right:190,offset:24,altitude:{sparrow:91,crow:70,gull:45}[id],amplitude:2.6});
+    time=0;ball=null;particles.length=0;Object.assign(bird,Arena.flyPosition(bird,time));bird.facing=Math.sign(bird.vx)||1;
+    get('lane').textContent=SnowBirds.types[id].lane;state();
+  }
+  get('species').onchange=select;
+  get('throw').onclick=()=>{
+    if(!ready||ball||bird.state!=='flying')return;
+    const lead=.48,p=Arena.flyPosition(bird,time+lead);
+    origin={x:14,y:p.y+18};
+    ball={...origin,vx:(p.x-origin.x)/lead,vy:(p.y-origin.y)/lead-Arena.gravity*lead/2,dir:1,power:82};
+    state();
+  };
+  function update(dt){
+    time+=dt;Arena.updateFlyers([bird],mask,time,dt,f=>SnowFx.emit(particles,f.x,f.y+f.r-2,'land'));SnowFx.tick(particles,dt);
+    if(ball){
+      Arena.warnOfSnowball(mask,ball,[bird],time);
+      const event=Arena.advance(mask,ball,{x:-100,y:400},dt,[bird],time-dt);
+      if(event==='flyer'){
+        Arena.dropFlyer(bird,ball,ball.hitTime,0,1);SnowFx.emit(particles,ball.x,ball.y,'flyer',82,1);ball=null;
+      }else if(event)ball=null;
+    }else if(bird.state==='landed'&&bird.age>=1.55){
+      Arena.retaliate(mask,bird,{x:origin.x,y:origin.y+57});
+    }else if(bird.state==='revenge'&&Arena.followRoute(bird,dt)){
+      SnowFx.emit(particles,bird.x,bird.y,'revenge',60,-1);Arena.returnToLane(mask,bird);
+    }
+    state();
+  }
+  function render(){
+    const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2.5);
+    const w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+    const k=Math.min(w/W,h/H);
+    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#d9e8ed';ctx.fillRect(0,0,w,h);
+    ctx.setTransform(k,0,0,k,(w-W*k)/2,(h-H*k)/2);
+    const gradient=ctx.createLinearGradient(0,0,0,H);gradient.addColorStop(0,'#bdd6e3');gradient.addColorStop(.8,'#eaf2ef');
+    ctx.fillStyle=gradient;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff9e2';ctx.beginPath();ctx.arc(44,34,11,0,Math.PI*2);ctx.fill();
+    for(let i=0;i<42;i++){ctx.fillStyle=i%4?'#f7fbfacc':'#ffffff';ctx.beginPath();ctx.arc((i*73+19)%W,(i*43+7)%133,i%4?.43:.76,0,7);ctx.fill()}
+    ctx.fillStyle='#c1d5dc';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,131);ctx.bezierCurveTo(55,120,98,141,148,128);ctx.bezierCurveTo(186,119,218,125,250,121);ctx.lineTo(W,H);ctx.fill();
+    ctx.fillStyle='#f8fcfd';ctx.strokeStyle='#9bb7c1';ctx.lineWidth=.75;ctx.beginPath();ctx.moveTo(-2,H+1);
+    for(let x=-2;x<W+4;x+=2)ctx.lineTo(x,level(x));ctx.lineTo(W+2,H+1);ctx.fill();ctx.stroke();
+    for(let i=0;i<27;i++){const x=(i*57+9)%W,y=level(x)+4+(i*17)%19;ctx.fillStyle='#cfdfe7';ctx.fillRect(x,y,1+i%3,.53)}
+    SnowBirds.drawOnSnow(ctx,bird,time,level);
+    if(ball){ctx.lineWidth=1.1;ctx.strokeStyle='#6492a8';ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,4.3,0,7);ctx.fill();ctx.stroke()}
+    SnowFx.draw(ctx,particles);
+  }
+  function frame(now){
+    const dt=previous?Math.min(.045,(now-previous)/1000):0;previous=now;update(dt);render();requestAnimationFrame(frame);
+  }
+  SnowBirds.load('../bird-atlas.png?v=flock1').then(()=>{
+    ready=true;select();requestAnimationFrame(frame);
+  }).catch(()=>{get('state').textContent='Не удалось загрузить рисунки птиц.'});
+})();
+</script></body></html>
