@@ -961,6 +961,21 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     fold.setAttribute('aria-expanded',String(!toolButtons.hidden));
     fold.setAttribute('aria-label',fold.title=toolButtons.hidden?'Развернуть кнопки':'Свернуть кнопки');
   };
+  const lessonNotes=[
+    'Стрелки под ногами двигают героя. По следам видно, сколько шагов осталось.',
+    'Веди палец от героя в сторону броска. Чем дальше ведёшь, тем сильнее бросок.',
+    'Отпусти палец, когда дуга пройдёт над сугробом. Под счётом можно сменить площадку, а по портрету — героя.'
+  ];
+  const lessons=Array.from(briefing.querySelectorAll('[data-lesson]'));
+  for(const button of lessons)button.onclick=()=>{
+    for(const entry of lessons)entry.setAttribute('aria-pressed',String(entry===button));
+    get('lessonNote').textContent=lessonNotes[Number(button.dataset.lesson)];
+  };
+  function updateVenueScenery(){
+    const scene=images['location-'+get('place').value];
+    if(scene){get('venueScenery').src=scene.src;get('venueScenery').hidden=false}
+  }
+  get('place').addEventListener('change',updateVenueScenery);
   const stageInput=get('fieldNumber');
   function stepStage(by){
     const value=stageInput.valueAsNumber;
@@ -973,7 +988,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     clearGesture(true);draftCourse=pendingField?.course??course;
     stageInput.value=pendingField?.stage??stage;
     get('place').value=pendingField?.place??seedPlace;
-    showDifficulty();venue.showModal();
+    updateVenueScenery();showDifficulty();venue.showModal();
   };
   get('venueClose').onclick=()=>venue.close();
   get('resume').onclick=()=>{

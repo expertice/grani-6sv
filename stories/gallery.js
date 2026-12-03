@@ -5,7 +5,9 @@
   const rack = get('rack'), film = get('film'), watch = get('watch'), notice = get('notice');
   const wrap = index => (index + items.length) % items.length;
   const drawer = get('storyDrawer'), pull = get('openDrawer');
-  let active = 0;
+  const cinema = get('cinema'), screen = get('cinemaScreen');
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let active = 0, playback = 0, nativeOpen = false, opener = null;
   pull.onclick = () => {
     film.pause();
     const item = items[active];
@@ -29,13 +31,14 @@
       film.removeAttribute('src');
       film.load();
     }
-    film.hidden = true;
+
   }
   function select(index, refocus = false) {
     active = wrap(index);
     stopVideo();
     const item = items[active];
     get('poster').src = item.poster;
+    get('viewer').style.backgroundImage = 'url("' + item.poster + '")';
     get('storyTitle').textContent = item.title;
     pull.hidden = !item.description;
     pull.setAttribute('aria-label', 'Открыть ящик с подсказкой к истории «' + item.title + '»');
@@ -58,40 +61,70 @@
       img.src = story.poster;
       glass.append(img);
       button.append(glass);
-      button.onclick = () => { if (n !== active) select(n, true); else if (item.src) play(); };
+      button.onclick = () => { if (n !== active) select(n, true); else if (item.src) play(button); };
       return button;
     }));
     get('prev').disabled = get('next').disabled = items.length < 2;
     if (refocus) rack.querySelector('[aria-current=true]').focus({preventScroll:true});
   }
-  function play() {
+  function exitNative() {
+    if (fullscreenElement() !== screen) return;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) Promise.resolve(exit.call(document)).catch(() => {});
+  }
+  function leave() {
+    if (!cinema.open) return;
+    playback++;
+    nativeOpen = false;
+    stopVideo();
+    exitNative();
+    cinema.close();
+    if (opener?.isConnected) opener.focus({preventScroll:true});
+  }
+  function fullscreenChanged() {
+    if (fullscreenElement() === screen) {
+      if (cinema.open) nativeOpen = true;
+      else exitNative();
+    } else if (nativeOpen) leave();
+  }
+  document.addEventListener('fullscreenchange', fullscreenChanged);
+  document.addEventListener('webkitfullscreenchange', fullscreenChanged);
+  cinema.addEventListener('cancel', event => { event.preventDefault(); leave(); });
+  get('leaveCinema').onclick = leave;
+  film.addEventListener('ended', leave);
+  function play(trigger) {
     const item = items[active];
-    if (!item.src) return;
-    const generation = active;
+    if (!item.src || cinema.open) return;
+    const generation = ++playback;
+    opener = trigger;
+    nativeOpen = false;
+    message('');
+    cinema.setAttribute('aria-label', 'Просмотр истории «' + item.title + '»');
+    film.poster = item.poster;
+    film.setAttribute('aria-label', item.title);
     const failed = () => {
-      if (active !== generation || !film.hasAttribute('src')) return;
-      stopVideo(); watch.hidden = false;
+      if (generation !== playback || !cinema.open) return;
+      leave();
       message('Не удалось открыть видео. Попробуйте ещё раз.');
     };
     film.onerror = failed;
-    film.onloadeddata = () => message('');
-    film.poster = item.poster;
-    film.setAttribute('aria-label', item.title);
     film.src = item.src;
-    watch.hidden = true;
-    film.hidden = false;
-    message('');
-    film.play().catch(err => {
-      if (active !== generation || err.name === 'AbortError') return;
-      if (err.name !== 'NotAllowedError') failed();
+    cinema.showModal();
+    get('leaveCinema').focus({preventScroll:true});
+    film.play().catch(error => {
+      if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') failed();
     });
+    const request = screen.requestFullscreen || screen.webkitRequestFullscreen;
+    if (request) {
+      try { Promise.resolve(request.call(screen)).catch(() => {}); } catch {}
+    }
   }
   if (!items.length) { message('Первые истории скоро появятся'); return; }
-  watch.onclick = play;
+  watch.onclick = () => play(watch);
   get('prev').onclick = () => select(active - 1);
   get('next').onclick = () => select(active + 1);
   document.addEventListener('keydown', e => {
-    if (drawer.open || e.target === film || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (drawer.open || cinema.open || e.target === film || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault(); select(active + (e.key === 'ArrowLeft' ? -1 : 1), rack.contains(document.activeElement));
     }
@@ -114,7 +147,7 @@
   shelf.addEventListener('click', e => {
     if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); }
   }, true);
-  window.addEventListener('pagehide', stopVideo);
+  window.addEventListener('pagehide', () => { if (cinema.open) leave(); });
   window.addEventListener('pageshow', event => { if (event.persisted) select(active); });
   select(active);
 })();

@@ -69,3 +69,17 @@ button{cursor:pointer}a{text-decoration:none}a:focus-visible,button:focus-visibl
 #drawerText{font:18px/1.45 Georgia;margin:0 0 14px}.contest-link{display:inline-block;color:#29452f;text-decoration:underline;text-underline-offset:3px;padding-block:6px}
 @media(prefers-reduced-motion:no-preference){.story-drawer[open]{animation:drawer-open .23s ease-out}@keyframes drawer-open{from{transform:translateY(16px);opacity:.2}}}
 @media(min-aspect-ratio:6/5) and (max-height:620px){.cabinet{padding-bottom:max(53px,11svh)}.drawer-pull{bottom:1%;height:44px}.drawer-pull span{font-size:14px}}
+
+.gallery-head{display:flex;justify-content:center;align-items:center;gap:4%;padding:4px 4% 4px 16%}
+.gallery-wordmark{display:block;width:40%;max-width:145px;height:auto;filter:drop-shadow(0 1px 2px #190e07)}
+.gallery-head h1{font-size:clamp(23px,6.8cqw,42px);margin:0}
+.viewer .poster{object-fit:contain;backdrop-filter:blur(16px);background:#20140d66}
+.viewer{background-position:center;background-size:cover}
+#cinema{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#080908;color:#f9edcf}
+#cinema::backdrop{background:#080908}
+#cinemaScreen{position:relative;width:100%;height:100%;background:#080908}
+#cinemaScreen:fullscreen{width:100vw;height:100dvh}
+#film{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain;background:#080908}
+#leaveCinema{position:absolute;z-index:1;right:max(12px,env(safe-area-inset-right));bottom:calc(52px + max(8px,env(safe-area-inset-bottom)));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1px solid #e8c278;border-radius:22px;background:#102b22ed;color:#fff4d2;box-shadow:0 2px 8px #000b;font:600 16px/1.1 system-ui;cursor:pointer}
+#leaveCinema:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(min-aspect-ratio:6/5) and (max-height:620px){.gallery-head{padding-left:22%;gap:3%}.gallery-head h1{font-size:clamp(18px,3.8cqw,32px)}.gallery-wordmark{width:40%}}
