@@ -10,23 +10,25 @@ function samplePose(skeleton,name,frame){
  sprites.push({path:a.path||key,x:p.x+(a.x||0)*c-(a.y||0)*s,y:p.y+(a.x||0)*s+(a.y||0)*c,angle:p.angle+(a.rotation||0)*Math.PI/180,w:a.width*(a.scaleX||1),h:a.height*(a.scaleY||1),tint:slot.color||'ffffffff'});
  }return {world,sprites};
 }
+const snowballClips={idle:54,step_forward:24,step_back:27,throw:36,throw_strong:51,hit_back:37,get_up_back:36,get_up_front:36};
 function boot(sk,regions){
  const get=id=>document.getElementById(id);
  regions??=JSON.parse(get('regions').textContent);
  sk??=JSON.parse(get('skeleton').textContent);
  const canvas=get('stage'),ctx=canvas.getContext('2d'),texture=get('atlas'),choice=get('motion'),time=get('frame'),play=get('play'),bones=get('bones'),readout=get('readout');
- const clips={idle:54,step_forward:24,step_back:27,throw:36,throw_strong:51,hit_back:37};
+ const clips=snowballClips;
  const drawTextures={};let playback=0,started=0,available=false;
  function draw(){
   if(!available)return;
   const f=Number(time.value),{world,sprites}=samplePose(sk,choice.value,f);
   const W=canvas.width,H=canvas.height,scale=H/310,floor=H-22;
   // Leave room behind the character for the full hit reaction with a stationary camera.
-  const x0=W*(choice.value==='hit_back'?0.854:0.47);
+  const x0=choice.value==='get_up_back'?W*.53-world.root.x*scale:
+    W*(choice.value==='hit_back'?.854:choice.value==='get_up_front'?.38:.47);
   ctx.clearRect(0,0,W,H);ctx.strokeStyle='#a5bdc2';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(16,floor+.5);ctx.lineTo(W-16,floor+.5);ctx.stroke();
   for(let i=0;i<W;i+=32){ctx.fillStyle='#b8ced0';ctx.fillRect(i,floor+1,1.3,4);}
   ctx.save();
-  if(choice.value==='hit_back'||choice.value==='throw_strong'){
+  if(choice.value==='hit_back'||choice.value==='throw_strong'||choice.value.startsWith('get_up_')){
    ctx.beginPath();ctx.rect(0,0,W,floor+.5);ctx.clip();
   }
   for(const s of sprites){const r=regions[s.path];ctx.save();ctx.translate(x0+s.x*scale,floor-s.y*scale);ctx.rotate(-s.angle);const im=drawTextures[s.path+':'+s.tint];if(im){ctx.drawImage(im,-s.w*scale/2,-s.h*scale/2,s.w*scale,s.h*scale);}else ctx.drawImage(texture,r.x,r.y,r.w,r.h,-s.w*scale/2,-s.h*scale/2,s.w*scale,s.h*scale);ctx.restore();}
@@ -38,7 +40,7 @@ function boot(sk,regions){
    ctx.drawImage(texture,r.x,r.y,r.w,r.h,x0+(x-r.w/2)*scale,floor-(y+r.h/2)*scale,r.w*scale,r.h*scale);
   }
   if(bones.checked){
-   const bentBack=choice.value==='hit_back';
+   const bentBack=choice.value==='hit_back'||(choice.value==='get_up_back'&&f<34);
    const upperJoint=bentBack?{x:world.chest.x-52*Math.sin(world.chest.angle),y:world.chest.y+52*Math.cos(world.chest.angle)}:world.chest;
    ctx.lineWidth=2;for(const b of sk.bones){
     if(!b.parent||['body','release_point'].includes(b.name)||(!bentBack&&['waist','mid_back'].includes(b.name)))continue;
@@ -68,6 +70,8 @@ function boot(sk,regions){
  get('atlasToggle').onchange=e=>{const atlas=e.target.checked;texture.hidden=!atlas;canvas.hidden=atlas;get('controls').hidden=atlas;if(atlas)stop();else draw();};
  texture.decode().then(()=>{
  for(const s of sk.slots){if(!s.color||s.color==='ffffffff')continue;for(const [id,a] of Object.entries(sk.skins[0].attachments[s.name])){const path=a.path||id,r=regions[path],c=document.createElement('canvas');c.width=r.w;c.height=r.h;const g=c.getContext('2d');g.drawImage(texture,r.x,r.y,r.w,r.h,0,0,r.w,r.h);const im=g.getImageData(0,0,r.w,r.h),factor=[0,2,4].map(i=>parseInt(s.color.slice(i,i+2),16)/255);for(let i=0;i<im.data.length;i+=4)for(let k=0;k<3;k++)im.data[i+k]*=factor[k];g.putImageData(im,0,0);drawTextures[path+':'+s.color]=c;}}
+ const motion=new URLSearchParams(location.search).get('motion');
+ if(Object.hasOwn(clips,motion))choice.value=motion;
  available=true;choice.onchange();
  }).catch(()=>{readout.textContent='Не удалось открыть атлас.';});
 }

@@ -2,7 +2,7 @@
 const DuelActors = (() => {
   const scale=.40;
   const rigs={};
-  const clips={idle:54,step_forward:24,step_back:27,throw:36,throw_strong:51,hit_back:37};
+  const clips=snowballClips;
   function throwClip(power){return power>=95?'throw_strong':'throw'}
   function loadImage(url){
     const im=new Image();im.src=url;return im.decode().then(()=>im);
@@ -29,7 +29,7 @@ const DuelActors = (() => {
     return result;
   }
   async function load(images){
-    const [boy,girl,atlas,regions]=await Promise.all([json('spine-09/09-side.json'),json('spine-02/02-side.json'),loadImage('spine-02/02-side.png'),json('spine-02/regions.json')]);
+    const [boy,girl,atlas,regions]=await Promise.all([json('spine-09/09-side.json?v=rise1'),json('spine-02/02-side.json?v=rise1'),loadImage('spine-02/02-side.png'),json('spine-02/regions.json')]);
     const cut=cut09Rig(rigPixels(images['09-2']),{'5':rigPixels(images['09-5']),'7':rigPixels(images['09-7'])});
     const boyRegions={};for(const [path,part] of Object.entries(cut))boyRegions[path]={image:rigCanvas(part),x:0,y:0,w:part.w,h:part.h};
     for(const region of Object.values(regions))region.image=atlas;
