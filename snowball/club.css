@@ -21,7 +21,7 @@ dialog::backdrop{background:#122529ad}
 .hanging-flag{position:absolute;top:1.6%;height:97%;width:70%;left:15%;background:url(art/pennant.png) center/100% 100% no-repeat;filter:drop-shadow(1px 7px 5px #29250f94);color:#fae9c5}
 .flag-main{z-index:2}
 .flag-left,.flag-right{height:78%;width:56%;top:12%;z-index:1;filter:brightness(.80) drop-shadow(0 5px 3px #2319099e);transform-origin:center top}
-.flag-left{left:-27%;transform:rotate(5deg)}.flag-right{left:auto;right:-27%;transform:rotate(-5deg)}
+.flag-left{left:-20%;transform:rotate(5deg)}.flag-right{left:auto;right:-20%;transform:rotate(-5deg)}
 .flag-number{position:absolute;left:11%;right:11%;height:12%;top:4.7%;display:flex;align-items:center;justify-content:center;gap:6%;font:900 italic clamp(30px,15cqw,73px)/.95 var(--sport);text-shadow:0 2px 2px #29241756}
 .flag-number:before,.flag-number:after{content:"";width:22%;height:.18em;border-block:1.5px solid #dbc390;transform:skewY(-7deg);box-shadow:0 3px 0 -2px #dbc390}
 .flag-number:after{transform:skewY(7deg)}

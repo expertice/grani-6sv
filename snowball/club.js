@@ -116,8 +116,10 @@ const Club=(()=>{
     for(const surface of surfaces){
       let touch=null,suppressClick=false;
       surface.addEventListener('pointerdown',e=>{
-        if(!e.isPrimary||e.button!==0||e.target.closest('.scene-arrow'))return;
-        suppressClick=false;touch={id:e.pointerId,x:e.clientX,y:e.clientY};
+        if(!e.isPrimary||e.button!==0)return;
+        suppressClick=false;
+        if(e.target.closest('.scene-arrow'))return;
+        touch={id:e.pointerId,x:e.clientX,y:e.clientY};
       });
       surface.addEventListener('pointermove',e=>{
         if(touch?.id===e.pointerId&&Math.abs(e.clientX-touch.x)>9&&!surface.hasPointerCapture(e.pointerId))surface.setPointerCapture(e.pointerId);
@@ -129,7 +131,7 @@ const Club=(()=>{
         if(Math.abs(dx)>28&&Math.abs(dx)>Math.abs(dy)){suppressClick=true;move(dx<0?1:-1)}
       });
       surface.addEventListener('pointercancel',()=>{touch=null});
-      surface.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+      surface.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){suppressClick=false;e.stopImmediatePropagation();e.preventDefault()}},true);
     }
   }
   function install(images,choose,pause){
