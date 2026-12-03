@@ -10,7 +10,7 @@
 <p class="hint"><a href="../spine-09/">Анимации персонажа № 09</a></p>
 <details><summary>Как открыть в Spine</summary><ol><li>Распакуйте ZIP и выберите в Spine 4.2 главное меню → <b>Import Data</b> → <code>02-side.json</code>.</li><li>Отметьте <b>New project</b>, оставьте <b>Scale = 1</b>. Сохраните проект рядом с JSON и папкой <code>images/</code>.</li><li>В режиме <b>Animate</b> откройте любой из шести клипов. В бросках (<code>throw</code> и <code>throw_strong</code>) выберите плечо <code>near_upper</code> или предплечье <code>near_lower</code>. Событие <code>release</code> стоит на 25-м кадре. В <code>hit_back</code> просмотрите дорожки <code>waist</code>, <code>mid_back</code>, <code>chest</code> и <code>head</code>.</li></ol></details></main>
 
-<script src="../spine-viewer.js"></script>
+<script src="../spine-viewer.js?v=regions-2"></script>
 <script>
 async function openCharacter(){
  const [skeleton,regions]=await Promise.all(['02-side.json','regions.json'].map(async path=>{
