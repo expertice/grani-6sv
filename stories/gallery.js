@@ -5,15 +5,14 @@
   const rack = get('rack'), film = get('film'), watch = get('watch'), notice = get('notice');
   const wrap = index => (index + items.length) % items.length;
   const drawer = get('storyDrawer'), pull = get('openDrawer');
-  const cinema = get('cinema'), screen = get('cinemaScreen');
-  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
-  let active = 0, playback = 0, nativeOpen = false, opener = null;
+  const cinema = get('cinema');
+  let active = 0, playback = 0, opener = null;
   pull.onclick = () => {
     film.pause();
     const item = items[active];
     get('drawerTitle').textContent = item.title;
     get('drawerText').textContent = item.description;
-    get('drawerPosition').textContent = 'История ' + (active + 1) + ' из ' + items.length;
+    get('drawerPosition').textContent = 'Письмо ' + (active + 1) + ' из ' + items.length + ' · 6сВ';
     drawer.showModal();
   };
   get('closeDrawer').onclick = () => drawer.close();
@@ -31,7 +30,6 @@
       film.removeAttribute('src');
       film.load();
     }
-
   }
   function select(index, refocus = false) {
     active = wrap(index);
@@ -40,7 +38,7 @@
     get('poster').src = item.poster;
     get('storyTitle').textContent = item.title;
     pull.hidden = !item.description;
-    pull.setAttribute('aria-label', 'Открыть ящик с подсказкой к истории «' + item.title + '»');
+    pull.setAttribute('aria-label', 'Прочитать письмо к истории «' + item.title + '»');
     get('position').textContent = (active + 1) + ' / ' + items.length;
     watch.hidden = !item.src;
     watch.setAttribute('aria-label', 'Смотреть: ' + item.title);
@@ -66,28 +64,13 @@
     get('prev').disabled = get('next').disabled = items.length < 2;
     if (refocus) rack.querySelector('[aria-current=true]').focus({preventScroll:true});
   }
-  function exitNative() {
-    if (fullscreenElement() !== screen) return;
-    const exit = document.exitFullscreen || document.webkitExitFullscreen;
-    if (exit) Promise.resolve(exit.call(document)).catch(() => {});
-  }
   function leave() {
     if (!cinema.open) return;
     playback++;
-    nativeOpen = false;
     stopVideo();
-    exitNative();
     cinema.close();
     if (opener?.isConnected) opener.focus({preventScroll:true});
   }
-  function fullscreenChanged() {
-    if (fullscreenElement() === screen) {
-      if (cinema.open) nativeOpen = true;
-      else exitNative();
-    } else if (nativeOpen) leave();
-  }
-  document.addEventListener('fullscreenchange', fullscreenChanged);
-  document.addEventListener('webkitfullscreenchange', fullscreenChanged);
   cinema.addEventListener('cancel', event => { event.preventDefault(); leave(); });
   get('leaveCinema').onclick = leave;
   film.addEventListener('ended', leave);
@@ -96,7 +79,6 @@
     if (!item.src || cinema.open) return;
     const generation = ++playback;
     opener = trigger;
-    nativeOpen = false;
     message('');
     cinema.setAttribute('aria-label', 'Просмотр истории «' + item.title + '»');
     film.poster = item.poster;
@@ -113,10 +95,6 @@
     film.play().catch(error => {
       if (error.name !== 'AbortError' && error.name !== 'NotAllowedError') failed();
     });
-    const request = screen.requestFullscreen || screen.webkitRequestFullscreen;
-    if (request) {
-      try { Promise.resolve(request.call(screen)).catch(() => {}); } catch {}
-    }
   }
   if (!items.length) { message('Первые истории скоро появятся'); return; }
   watch.onclick = () => play(watch);
