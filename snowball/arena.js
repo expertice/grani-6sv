@@ -3,7 +3,7 @@ const Arena = (() => {
   const width=960, height=540, floor=519, gravity=590;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const actorMargin=45, spacing=72, stride=24;
-  function generate(random=Math.random) {
+  function generate(random=Math.random,stage=12) {
     const mask=new Uint8Array(width*height);
     const ridge={x:width*(.475+.05*random()),top:201+18*random(),spread:69+22*random()};
     const shoulders=[.35,.65].map(at=>({x:(at+(random()-.5)*.05)*width,h:32+random()*43,w:40+random()*34}));
@@ -12,6 +12,7 @@ const Arena = (() => {
       const base=441+8*Math.sin(x/118+phase)+4*Math.cos(x/49-phase);
       let surface=base-(base-ridge.top)*Math.exp(-((x-ridge.x)**2)/(2*ridge.spread**2));
       for(const hill of shoulders)surface-=hill.h*Math.exp(-((x-hill.x)**2)/(2*hill.w**2));
+      surface=441+(surface-441)*(stage===1?0:stage===2?.32:Math.min(1,.48+.065*(stage-3)));
       for(let y=Math.round(surface);y<height;y++)mask[y*width+x]=1;
     }
     return mask;
@@ -236,8 +237,8 @@ const Arena = (() => {
     if(b.pause>0){const held=Math.min(b.pause,dt);b.pause-=held;dt-=held;startTime+=held;if(!dt)return ''}
     const count=Math.ceil(dt*Math.max(Math.abs(b.vx),Math.abs(b.vy),100)/2);
     for(let i=0;i<count;i++){
-      const d=dt/count;b.x+=b.vx*d;b.y+=b.vy*d+gravity*d*d/2;b.vy+=gravity*d;
-      if(props){const event=props(b);if(event)return event}
+      const d=dt/count,oldX=b.x,oldY=b.y;b.x+=b.vx*d;b.y+=b.vy*d+gravity*d*d/2;b.vy+=gravity*d;
+      if(props){const event=props(b,d,oldX,oldY,startTime+(i+1)*d);if(event)return event}
       if(flyers){
         const time=startTime+(i+1)*d;
         for(const f of flyers){
@@ -253,7 +254,11 @@ const Arena = (() => {
       if(!b.dodged&&((b.x-op.x)/20)**2+((b.y-(op.y-54))/55)**2<=1){
         b.hitTime=startTime+(i+1)*d;return 'hit';
       }
-      if(solid(mask,b.x,b.y)||solid(mask,b.x,b.y+3))return 'snow';
+      if(solid(mask,b.x,b.y)||solid(mask,b.x,b.y+3)){
+        if(!b.press)return 'snow';
+        b.inSnow=(b.inSnow||0)+Math.hypot(b.x-oldX,b.y-oldY);
+        if(b.inSnow>stride/2)return 'snow';
+      }else if(b.inSnow){b.press=false;b.inSnow=0}
       if(b.x<-25||b.x>width+25||b.y>height+20)return 'out';
     }return '';
   }
@@ -269,19 +274,20 @@ const Arena = (() => {
     normal:{angleStep:4,powerStep:3,scatterAngle:8,scatterPower:10,noise:9,walkChance:.54,maxWalk:3},
     hard:{angleStep:3,powerStep:2,scatterAngle:2,scatterPower:3,noise:2,walkChance:.65,maxWalk:3}
   };
-  function aimBot(mask,actor,other,random=Math.random,level='normal',props=null){
+  function aimBot(mask,actor,other,random=Math.random,level='normal',props=null,stage=5,now=0){
     const cfg=botLevels[level]||botLevels.normal;
+    const spread=clamp(1.48-.085*(stage-1),.68,1.48),maxPower=actor.wet?80:100;
     let best={angle:42,power:74},bestCost=Infinity;
-    for(let a=22;a<=70;a+=cfg.angleStep){for(let p=30;p<=100;p+=cfg.powerStep){
-      const b=shot(actor,other,a,p);let nearest=Infinity,event='';
+    for(let a=22;a<=70;a+=cfg.angleStep){for(let p=30;p<=maxPower;p+=cfg.powerStep){
+      const b=shot(actor,other,a,p);b.press=actor.prize==='press';let nearest=Infinity,event='';
       for(let k=0;k<200&&!event;k++){
-        event=advance(mask,b,other,.025,null,0,props);
+        event=advance(mask,b,other,.025,null,now+k*.025,props);
         nearest=Math.min(nearest,Math.hypot(b.x-other.x,(b.y-other.y+52)*1.25));
       }
       const cost=(event==='hit'?-80:0)+nearest+.04*Math.abs(a-42)+random()*cfg.noise;
       if(cost<bestCost){best={angle:a,power:p};bestCost=cost}
     }}
-    return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,100)};
+    return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle*spread,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower*spread,12,maxPower)};
   }
   return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,birdFromBox,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();

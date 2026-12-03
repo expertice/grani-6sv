@@ -37,7 +37,25 @@ const DuelActors = (() => {
     const cut=cut09Rig(rigPixels(images['09-2']),{'5':rigPixels(images['09-5']),'7':rigPixels(images['09-7'])});
     const boyRegions={};for(const [path,part] of Object.entries(cut))boyRegions[path]={image:rigCanvas(part),x:0,y:0,w:part.w,h:part.h};
     for(const region of Object.values(regions))region.image=atlas;
-    for(const [id,sk,parts] of [['09',boy,boyRegions],['02',girl,regions]]){
+    const alternate=(base,head,paths,factors)=>{
+      const parts={...base,'rig/head':{image:head,x:0,y:0,w:head.width,h:head.height}};
+      for(const path of paths){
+        const src=base[path],canvas=document.createElement('canvas');canvas.width=src.w;canvas.height=src.h;
+        const c=canvas.getContext('2d');c.drawImage(src.image,src.x,src.y,src.w,src.h,0,0,src.w,src.h);
+        const pixels=c.getImageData(0,0,src.w,src.h);
+        for(let i=0;i<pixels.data.length;i+=4)for(let ch=0;ch<3;ch++)pixels.data[i+ch]*=factors[ch];
+        c.putImageData(pixels,0,0);parts[path]={...src,image:canvas,x:0,y:0};
+      }
+      return parts;
+    };
+    const roster=[['09',boy,boyRegions],['02',girl,regions]];
+    for(const id of window.snowClubExtras||[]){
+      const head=await loadImage('profile-'+id+'.png'),female=id==='14';
+      const parts=female?alternate(regions,head,['rig/hair','rig/prone_head'],[.64,.52,.47]):
+        alternate(boyRegions,head,['rig/prone_head'],[1.13,1.13,1.07]);
+      roster.push([id,female?girl:boy,parts]);
+    }
+    for(const [id,sk,parts] of roster){
       const launch={};
       for(const clip of ['throw','throw_strong']){
         const event=sk.animations[clip].events.find(e=>e.name==='release');

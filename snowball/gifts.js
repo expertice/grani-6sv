@@ -15,10 +15,10 @@ const SnowGifts=(()=>{
     coverage=g.getImageData(0,0,c.width,c.height).data;
   }
   function field(){return {boxes:[],trees:[],next:3+Math.random()*5}}
-  function plant(state,players,mask,random=Math.random){
+  function plant(state,players,mask,random=Math.random,count=3){
     const left=Math.min(...players.map(p=>p.x)),span=Math.abs(players[1].x-players[0].x);
     const slots=[.17,.35,.65,.83];
-    for(let i=0;i<3;i++){
+    for(let i=0;i<count;i++){
       const index=Math.floor(random()*slots.length),fraction=slots.splice(index,1)[0]+(random()-.5)*.064;
       const x=Math.round(left+span*fraction);
       state.trees.push({x,y:Arena.ground(mask,x),cell:3+i,size:82+random()*17,
