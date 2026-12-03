@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8fbff">
+<script>
+try {
+  const savedTheme=localStorage.getItem("grani-theme");
+  if(savedTheme==="dark" || savedTheme==="light") document.documentElement.dataset.theme=savedTheme;
+} catch {}
+document.documentElement.dataset.theme ||= matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<meta name="description" content="Интерактивный кубик 3×3 для 6сВ класса лицея № 226">
+<title>Грани 6сВ · Лицей № 226</title>
+<meta name="application-name" content="Грани 6сВ">
+<meta name="likes-api" content="">
+<meta name="likes-count-file" content="./likes-count.json">
+<style>
+:root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#142d51;background:#f8fbff;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+main{width:min(1070px,100% - 64px);margin:auto}
+header{display:flex;align-items:center;min-height:62px;border-bottom:1px solid #d5e2ef;gap:12px}
+.school{font-size:.875rem;color:#466482;border-left:1px solid #b9ccdf;padding-left:12px;white-space:nowrap}
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);align-items:center;min-height:calc(100dvh - 135px);padding:10px 0 0}
+.panel{min-width:0;align-self:end;display:flex;flex-direction:column;border-left:1px solid #d5e2ef;padding:0 0 0 clamp(18px,3vw,34px)}
+h1,h2,p{margin:0}
+h1{font-size:1.35rem;line-height:1;letter-spacing:-.045em;font-weight:820}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mode{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;margin:0;padding:3px;border:0;border-radius:12px;background:#e8f0fa}
+.mode button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:5px 3px;border:0;border-radius:9px;background:transparent;color:inherit;font-size:.875rem;font-weight:740}
+.mode button[aria-pressed=true]{background:#163b69;color:#fff}
+.mode:disabled{opacity:.68}
+.mode-group{position:relative}
+.face-field{position:absolute;z-index:2;inset:auto 0 calc(100% + 8px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.face-field[hidden]{display:none}
+.face-option{min-width:0;height:44px;border:1px solid #142d515e;border-radius:9px;background:var(--tone);color:var(--ink);font-weight:850;font-size:1.04rem;animation:face-arrive 460ms cubic-bezier(.16,.76,.32,1) var(--delay) both}
+@keyframes face-arrive{0%{opacity:0;transform:translate(var(--launch-x),46px) scale(.36)}55%{opacity:1;transform:translateY(-13px) scale(1.07)}75%{transform:translateY(4px) scale(.98)}89%{transform:translateY(-3px)}100%{opacity:1;transform:translateY(0)}}
+.face-swatch{display:inline-block;width:10px;height:10px;background:var(--tone);border:1px solid #ffffffa0;border-radius:50%}
+.face-swatch[hidden]{display:none}
+#like{position:fixed;z-index:3;inset:auto auto max(5px,env(safe-area-inset-bottom)) max(14px,calc((100vw - 1070px)/2));display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 8px;border:0;border-radius:12px;background:#f8fbff;color:#163b69;font-weight:740}
+#like[aria-pressed=true]{color:#a72917;opacity:1}
+.like-icon{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#like[aria-pressed=true] .like-icon{fill:currentColor}
+.xo-tools[hidden]{display:none}
+.xo-tools{position:absolute;z-index:1;inset:4px 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:.825rem}
+.xo-tools .close{min-height:36px}
+.xo-message{font-weight:700}
+.input-spark{position:fixed;z-index:99;width:0;height:0;pointer-events:none}
+dialog .input-spark{position:absolute}
+.input-spark i{position:absolute;width:8px;height:2px;border-radius:2px;animation:spark-out 280ms ease-out both}
+@keyframes spark-out{from{opacity:.9;transform:rotate(var(--angle)) translateX(1px)}to{opacity:0;transform:rotate(var(--angle)) translateX(var(--reach)) scaleX(.35)}}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+button,summary{font:inherit;color:inherit}
+button,summary,canvas{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+button:focus-visible,summary:focus-visible,canvas:focus-visible{outline:3px solid #087ab2;outline-offset:3px}
+body.pointer-input button:focus,body.pointer-input canvas:focus{outline:none}
+.actions button,.close{border:1px solid var(--edge);border-radius:9px;background:var(--surface);min-height:44px;padding:6px 9px;font-size:.875rem;font-weight:720}
+.actions button{display:grid;place-items:center}
+.icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.actions button:hover,.close:hover{background:var(--hover)}
+.actions button.primary{background:#ad3b23;color:white;border-color:#ad3b23}
+.actions button.primary:hover{background:#94341f}
+button:disabled{cursor:default;opacity:.65}
+.message{order:-1;position:relative;margin-bottom:7px;padding:7px 10px 7px 27px;border:1px solid var(--notice-edge);border-radius:10px;background:var(--notice-bg);color:var(--notice-ink);font-size:.875rem;line-height:1.25;font-weight:720;box-shadow:0 0 11px var(--notice-glow)}
+.message:empty{display:none}
+.message::before{content:"";position:absolute;left:11px;top:50%;width:7px;height:7px;transform:translateY(-50%);border-radius:50%;background:var(--notice-dot);box-shadow:0 0 8px var(--notice-glow)}
+.message[data-pulse]{animation:notice-glow 650ms ease-out}
+@keyframes notice-glow{0%,100%{box-shadow:0 0 11px var(--notice-glow)}45%{box-shadow:0 0 22px var(--notice-glow),0 0 7px var(--notice-glow) inset}}
+.stage{position:relative;width:min(100%,640px);aspect-ratio:1.2;justify-self:center;isolation:isolate}
+.stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.stage.reveal canvas{animation:flare 680ms ease-out}
+@keyframes flare{40%{filter:drop-shadow(0 0 12px #9dc9e7)}}
+.video-tab{position:relative;display:flex;align-items:center;gap:8px;isolation:isolate;width:min(360px,100%);min-height:54px;padding:5px 108px 5px 14px;border:1px solid #b2c7dd;border-radius:16px 16px 0 0;background:#f8fbff;color:#142d51;text-align:left;font-weight:740}
+.video-tab:hover{background:#e8f0fa}
+#show-videos{position:fixed;z-index:2;inset:auto max(14px,calc((100vw - 1070px)/2)) 0 auto;min-height:calc(54px + env(safe-area-inset-bottom));padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+.tab-portrait{position:absolute;z-index:-1;right:4px;bottom:0;width:95px;height:95px;object-fit:contain;object-position:bottom;pointer-events:none}
+main{padding-bottom:calc(73px + env(safe-area-inset-bottom))}
+.actions #solve{padding-right:clamp(30px,8vw,60px)}
+.progress{color:#375578;font-size:.75rem;white-space:nowrap}
+.sheet-intro{margin:0 0 9px;color:var(--muted);font-size:.8125rem;line-height:1.25}
+.clips{display:grid;gap:6px}
+.clip-row{display:grid;grid-template-columns:64px minmax(0,1fr) clamp(103px,34%,148px);align-items:center;gap:10px;padding:3px 7px;min-width:0;border:1px solid var(--edge);border-radius:12px;background:var(--surface)}
+.clip-badge{display:grid;place-items:center;min-height:60px;border:1px solid #142d515e;border-radius:11px;background:var(--shade);color:#142d51}
+.clip-row[data-open="true"] .clip-badge{background:var(--tone);color:var(--ink)}
+.clip-state{width:24px;height:24px}
+.clip-row h3{margin:0;font-size:.875rem;line-height:1.15}
+.clip-actions{display:grid;gap:2px}
+.clip-action{min-height:30px;padding:2px 6px;background:var(--surface);border-color:var(--edge);color:var(--text);line-height:1.15}
+.clip-skip{border:0;background:transparent;padding:2px 0;min-height:24px;color:var(--muted);font-size:.75rem;line-height:1.1;text-decoration:underline;text-underline-offset:2px}
+.clip-row[data-open="true"] .clip-skip{display:none}
+#xo-offer{position:fixed;inset:auto;left:var(--offer-left,12px);top:var(--offer-top,12px);margin:0;width:min(380px,100% - 24px);max-width:none;overflow:visible}
+#xo-offer::before{content:"";position:absolute;left:var(--offer-arrow,50%);top:-7px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:var(--dialog-bg);border-top:1px solid var(--dialog-edge);border-left:1px solid var(--dialog-edge)}
+#xo-offer[data-above]::before{top:auto;bottom:-7px;transform:translateX(-50%) rotate(225deg)}
+#xo-offer p{font-size:.875rem;color:var(--muted)}
+#xo-offer .actions .primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#xo-offer .actions .primary:hover{filter:brightness(.92)}
+#xo-title{font-size:clamp(.875rem,5vw,1.35rem);white-space:nowrap;margin-bottom:5px}
+#xo-offer .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+dialog{width:min(670px,calc(100% - 32px));border:1px solid #a5c4de;border-radius:16px;padding:16px;background:#f7fbff;color:#142d51;box-shadow:0 18px 80px #102e5677}
+dialog::backdrop{background:#102745a8}
+#video-sheet{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:#f8fbffb8;backdrop-filter:blur(7px);overflow:auto}
+#video-sheet::backdrop{background:#0d2b4924}
+#video-sheet[open]:not(.initial){animation:sheet-in 380ms cubic-bezier(.17,.84,.27,1) both}
+#video-sheet[open].closing{animation:sheet-out 260ms cubic-bezier(.65,0,.84,.2) both}
+@keyframes sheet-in{from{transform:translateY(calc(100% - 54px))}to{transform:translateY(0)}}
+@keyframes sheet-out{from{transform:translateY(0)}to{transform:translateY(calc(100% - 54px))}}
+.sheet-body{width:min(820px,100% - 28px);margin:auto;padding:103px 0 max(6px,env(safe-area-inset-bottom))}
+#hide-videos{position:absolute;inset:31px max(14px,calc((100vw - 1070px)/2)) auto auto;min-height:62px;border-bottom-width:2px;border-radius:16px}
+#hide-videos .tab-portrait{z-index:0;bottom:-2px}
+.sheet-theme{position:absolute;top:37px;left:max(14px,calc((100vw - 1070px)/2))}
+.theme-toggle{display:inline-grid;place-items:center;min-width:36px;min-height:36px;padding:0 7px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--text);font-size:1.15rem;line-height:1}
+.theme-toggle:hover{background:var(--hover)}
+header .theme-toggle{margin-left:auto}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
+.dialog-head h2{font-size:1.15rem}
+video{width:100%;display:block;background:#112646;aspect-ratio:16/9;border-radius:8px}
+.dialog-note{margin-top:8px;color:#375578;font-size:.875rem}
+@media(max-width:750px){
+  main{width:calc(100% - 28px)}
+  header{min-height:49px;gap:9px}
+  h1{font-size:1.14rem}
+  .school{font-size:.78rem;padding-left:9px}
+  .game{grid-template-columns:1fr;grid-template-rows:minmax(auto,1fr) auto;min-height:calc(100dvh - 123px - env(safe-area-inset-bottom));max-width:460px;margin:auto;padding:0}
+  .stage{width:min(100%,440px);aspect-ratio:1.08}
+  .panel{border:0;padding:0}
+  .actions{gap:4px}
+  .actions button{min-height:48px}
+  .actions #solve{padding-right:clamp(30px,10vw,50px)}
+  .clip-row{grid-template-columns:52px minmax(0,1fr) clamp(103px,36%,132px);gap:8px}
+  .clip-badge{min-height:52px}
+  .video-tab{width:min(250px,calc(100% - 28px))}
+}
+@media(max-height:540px) and (min-width:540px){
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:12px}
+  .clip-row{gap:6px;padding-block:0}
+}
+@media(max-height:530px) and (max-width:539px){
+  .sheet-body{padding-top:97px}
+  .sheet-intro{margin-bottom:5px}
+  .clips{gap:3px}
+  .clip-row{padding-block:0}
+  .clip-action{min-height:26px}
+  .clip-skip{min-height:22px}
+}
+@media(max-height:460px) and (max-width:539px){
+  .clips{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:6px}
+  .clip-row{grid-template-columns:52px minmax(0,1fr);gap:0 5px;padding:3px 4px}
+  .clip-badge{grid-row:span 2}
+  .clip-row h3{font-size:.77rem}
+  .clip-action{font-size:.75rem}
+  .clip-skip{font-size:.66rem}
+}
+@media(max-width:750px) and (orientation:portrait){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  .game{height:calc(100dvh - 122px - env(safe-area-inset-bottom));min-height:0;grid-template-rows:minmax(0,1fr) auto}
+  .stage{height:100%;min-height:0;aspect-ratio:auto}
+  .panel{position:relative;z-index:1}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important}}
+:root{
+  --page:#f8fbff;--surface:#fff;--text:#142d51;--muted:#375578;--edge:#c0d3e8;
+  --track:#e8f0fa;--accent:#163b69;--on-accent:#fff;--hover:#e5f4ff;--liked:#a72917;
+  --dialog-bg:#f7fbff;--dialog-edge:#a5c4de;--backdrop:#102745a8;--sheet:#f8fbffef;
+  --notice-bg:#fff8d8;--notice-edge:#edd488;--notice-ink:#513b11;--notice-dot:#d29a0c;--notice-glow:#e9b52b55;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;--page:#101925;--surface:#1a293a;--text:#eff6ff;--muted:#b1c6dc;--edge:#3b536d;
+  --track:#22354b;--accent:#8cc3ff;--on-accent:#0d263f;--hover:#283e57;--liked:#ff9b89;
+  --dialog-bg:#1b2b3d;--dialog-edge:#607d99;--backdrop:#050b15b8;--sheet:#101925f5;
+  --notice-bg:#3d3015;--notice-edge:#947539;--notice-ink:#fff1b7;--notice-dot:#ffd45e;--notice-glow:#ffd45e55;
+}
+:root{color:var(--text);background:var(--page)}
+header,.school,.panel{border-color:var(--edge)}
+.school,.progress,.dialog-note{color:var(--muted)}
+.mode{background:var(--track)}
+.mode button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#like,.video-tab{background:var(--page);border-color:var(--edge);color:var(--text)}
+#like[aria-pressed=true]{color:var(--liked)}
+.video-tab:hover{background:var(--hover)}
+
+
+dialog{background:var(--dialog-bg);border-color:var(--dialog-edge);color:var(--text)}
+dialog::backdrop{background:var(--backdrop)}
+#video-sheet{background:var(--sheet)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Грани 6сВ</h1><span class="school">Лицей № 226</span><button class="theme-toggle" type="button" aria-label="Тема оформления"></button>
+  </header>
+  <section class="game" aria-label="Кубик Рубика">
+    <div id="stage" class="stage">
+      <canvas id="cube" tabindex="0" aria-label="Интерактивный кубик. Нажми на грань, чтобы сыграть в крестики-нолики. Стрелки меняют ракурс. U, D, L, R, F, B управляют гранями."></canvas>
+      <div id="xo-tools" class="xo-tools" hidden>
+        <p id="xo-message" class="xo-message" role="status"></p>
+        <button id="xo-restart" class="close" type="button" hidden>Ещё раз</button>
+        <button id="xo-exit" class="close" type="button">К кубику</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="mode-group">
+      <fieldset id="mode" class="mode">
+        <legend class="sr-only">Режим подсказки и сборки</legend>
+        <button id="mode-face" type="button" aria-pressed="false" aria-expanded="false" aria-controls="face-field"><span id="face-swatch" class="face-swatch" aria-hidden="true" hidden></span>Грань</button>
+        <button id="mode-all" type="button" aria-pressed="true">Весь кубик</button>
+      </fieldset>
+      <div id="face-field" class="face-field" role="group" aria-label="Цвет грани" hidden></div>
+      </div>
+      <div class="actions">
+        <button id="hint" type="button" aria-label="Подсказка" title="Подсказка"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4m-6-7a6 6 0 1 1 8 0c-.7.6-1 1.2-1 2h-6c0-.8-.3-1.4-1-2Z"/></svg></button>
+        <button id="shuffle" type="button" aria-label="Перемешать" title="Перемешать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c4 0 5 12 9 12h6m-3-3 3 3-3 3M3 18h3c4 0 5-12 9-12h6m-3-3 3 3-3 3"/></svg></button>
+        <button id="solve" type="button" class="primary" aria-label="Собрать" title="Собрать"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5m8 4.5v9"/></svg></button>
+      </div>
+      <p id="message" class="message" role="status"></p>
+    </div>
+  </section>
+</main>
+<button id="like" type="button" aria-pressed="false" aria-label="Поставить лайк">
+  <svg class="like-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-1.6-1-9-5.8-9-11.2A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 9 2.8c0 5.4-7.4 10.2-9 11.2Z"/></svg>
+  <span id="like-count" aria-live="polite">…</span>
+</button>
+<button id="show-videos" class="video-tab" type="button" aria-haspopup="dialog" aria-controls="video-sheet">
+  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>
+  <span>Видео</span><span id="progress" class="progress"></span>
+  <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
+</button>
+<dialog id="xo-offer" aria-labelledby="xo-title">
+  <h2 id="xo-title">Крестики-нолики</h2>
+  <p>Вращай кубик и ставь крестики на любой грани. Побеждает тот, кто первым соберёт три своих знака в ряд на одной грани.</p>
+  <form method="dialog" class="actions">
+    <button value="no" autofocus>Остаться</button>
+    <button value="yes" class="primary">Играть</button>
+  </form>
+</dialog>
+<dialog id="video-sheet" aria-labelledby="video-sheet-title">
+  <button id="hide-videos" class="video-tab" type="button" aria-label="Свернуть видео" autofocus>
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><span>Видео</span>
+    <img class="tab-portrait" src="./teacher-profile.png" width="95" height="95" alt="">
+  </button>
+  <button class="theme-toggle sheet-theme" type="button" aria-label="Тема оформления"></button>
+  <div class="sheet-body">
+    <h2 id="video-sheet-title" class="sr-only">Видео по граням</h2>
+    <p class="sheet-intro">Чтобы открыть видео, собери грань его цвета.</p>
+    <div class="clips" id="clips"></div>
+  </div>
+</dialog>
+<dialog id="player" aria-labelledby="clip-title">
+  <div class="dialog-head"><h2 id="clip-title">Видео</h2><button class="close" id="close" autofocus>Закрыть</button></div>
+  <video id="video" controls playsinline preload="none"></video>
+  <p id="video-note" class="dialog-note"></p>
+</dialog>
+<script src="./likes.js?v=4"></script>
+<script src="./experience.js?v=2"></script>
+<script>
+"use strict";
+const demoVideo = "./demo.mp4";
+const faces = [
+  {axis:2, layer:1, key:"F", color:"#e62939", shade:"#ffdbe1", name:"Красная", target:"красную"},
+  {axis:0, layer:1, key:"R", color:"#175bd1", shade:"#d7eaff", name:"Синяя", target:"синюю"},
+  {axis:1, layer:1, key:"U", color:"#ffd524", shade:"#fff3ba", name:"Жёлтая", target:"жёлтую"},
+  {axis:2, layer:-1, key:"B", color:"#ff791d", shade:"#ffe4ce", name:"Оранжевая", target:"оранжевую"},
+  {axis:0, layer:-1, key:"L", color:"#0cb16a", shade:"#d5f8df", name:"Зелёная", target:"зелёную"},
+  {axis:1, layer:-1, key:"D", color:"#f7faff", shade:"#e4eef8", name:"Белая", target:"белую"},
+];
+
+const axes = [[1,0,0],[0,1,0],[0,0,1]];
+const layers = [-1,0,1];
+const quarter = Math.PI / 2;
+const scaled = (v, s) => v.map(n => n * s);
+const add = (a, b) => a.map((n, i) => n + b[i]);
+const dot = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+const normalOf = face => scaled(axes[face.axis], face.layer);
+const faceByNormal = new Map(faces.map((face,index) => [normalOf(face).join(","),index]));
+
+function rotate(v, axis, theta) {
+  const result = v.slice();
+  const a = (axis + 1) % 3, b = (axis + 2) % 3;
+  const cosine = Math.cos(theta), sine = Math.sin(theta);
+  result[a] = v[a] * cosine - v[b] * sine;
+  result[b] = v[a] * sine + v[b] * cosine;
+  return result;
+}
+
+function makeCube() {
+  const cube = [];
+  for (const x of layers) for (const y of layers) for (const z of layers) {
+    const position = [x,y,z];
+    if (position.every(n => n === 0)) continue;
+    const sides = faces.map((face, index) => {
+      const normal = normalOf(face);
+      return { normal, u:axes[(face.axis+1)%3], v:axes[(face.axis+2)%3],
+        color: position[face.axis] === face.layer ? index : null };
+    });
+    cube.push({position, sides});
+  }
+  return cube;
+}
+
+function applyMove(cube, {axis, layer, count}) {
+  const transform = v => rotate(v, axis, count * quarter).map(n => Math.round(n));
+  for (const piece of cube) {
+    if (piece.position[axis] !== layer) continue;
+    piece.position = transform(piece.position);
+    for (const side of piece.sides) {
+      side.normal = transform(side.normal);
+      side.u = transform(side.u);
+      side.v = transform(side.v);
+    }
+  }
+}
+
+function completeFaces(cube) {
+  const result = [];
+  for (const face of faces) {
+    const normal = normalOf(face);
+    const stickers = cube.filter(piece => piece.position[face.axis] === face.layer)
+      .map(piece => piece.sides.find(side => dot(side.normal, normal) === 1).color);
+    if (stickers.length === 9 && stickers[0] !== null && stickers.every(color => color === stickers[0])) {
+      result.push(stickers[0]);
+    }
+  }
+  return result;
+}
+
+// Parallel layers commute. Keep only the net turns in the latest block on one axis.
+function record(history, move) {
+  let index = history.length - 1;
+  while (index >= 0 && history[index].axis === move.axis) {
+    if (history[index].layer === move.layer) {
+      const sum = (history[index].count + move.count + 4) % 4;
+      if (sum) history[index].count = sum === 3 ? -1 : sum;
+      else history.splice(index, 1);
+      return;
+    }
+    index--;
+  }
+  history.push({...move});
+}
+
+function solution(history) {
+  return history.slice().reverse().map(move => ({...move, count:move.count === 2 ? 2 : -move.count}));
+}
+
+const quarterTurns = axes.flatMap((_, axis) =>
+  layers.flatMap(layer => [-1,1].map(count => ({axis,layer,count}))));
+
+function routeToFace(cube, history, target) {
+  if (completeFaces(cube).includes(target)) return [];
+  for (const move of quarterTurns) {
+    const candidate = structuredClone(cube);
+    applyMove(candidate,move);
+    const completed = completeFaces(candidate);
+    if (completed.includes(target) && completed.length < 6) return [move];
+  }
+
+  const simulated = structuredClone(cube);
+  const inverse = solution(history);
+  for (const [index, move] of inverse.entries()) {
+    const before = structuredClone(simulated);
+    applyMove(simulated,move);
+    const completed = completeFaces(simulated);
+    if (!completed.includes(target)) continue;
+    if (completed.length < 6) return inverse.slice(0,index+1);
+
+    // Keep an unrelated face scrambled when the inverse route would finish all six.
+    for (const extra of quarterTurns) {
+      const candidate = structuredClone(before);
+      applyMove(candidate,extra);
+      applyMove(candidate,move);
+      const after = completeFaces(candidate);
+      if (after.includes(target) && after.length < 6) return [...inverse.slice(0,index),extra,move];
+    }
+    const opposite = simulated.flatMap(piece => piece.sides).find(side => side.color === target).normal;
+    const axis = opposite.findIndex(component => component !== 0);
+    return [...inverse.slice(0,index+1),{axis,layer:-opposite[axis],count:1}];
+  }
+  return inverse;
+}
+
+function selectedRoute() {
+  return wholeCube ? solution(history) : routeToFace(cube, history, selectedFace);
+}
+
+function makeScramble(random = Math.random) {
+  const moves = [];
+  let previousAxis = -1;
+  for (let i=0; i<20; i++) {
+    const axis = (previousAxis + 1 + Math.floor(random() * 2)) % 3;
+    moves.push({axis, layer:random() < .5 ? -1 : 1, count:random() < .5 ? -1 : 1});
+    previousAxis = axis;
+  }
+  return moves;
+}
+
+const canvas = document.querySelector("#cube");
+const context = canvas.getContext("2d");
+const stage = document.querySelector("#stage");
+const message = document.querySelector("#message");
+const themeButtons = document.querySelectorAll(".theme-toggle");
+function showTheme() {
+  const dark=document.documentElement.dataset.theme==="dark";
+  document.querySelector('meta[name="theme-color"]').content=dark ? "#101925" : "#f8fbff";
+  for(const button of themeButtons) {
+    button.textContent=dark ? "☀" : "☾";
+    button.title=dark ? "Включить светлую тему" : "Включить тёмную тему";
+    button.setAttribute("aria-label",button.title);
+  }
+}
+for(const button of themeButtons) button.addEventListener("click",()=>{
+  const root=document.documentElement;
+  root.dataset.theme=root.dataset.theme==="dark" ? "light" : "dark";
+  try { localStorage.setItem("grani-theme",root.dataset.theme); } catch {}
+  showTheme();
+});
+showTheme();
+const hintButton = document.querySelector("#hint");
+const shuffleButton = document.querySelector("#shuffle");
+const solveButton = document.querySelector("#solve");
+const mode = document.querySelector("#mode");
+const modeFace = document.querySelector("#mode-face");
+const modeAll = document.querySelector("#mode-all");
+const faceField = document.querySelector("#face-field");
+const faceSwatch = document.querySelector("#face-swatch");
+const likeButton = document.querySelector("#like");
+const likeCount = document.querySelector("#like-count");
+const likes = makeLikeState(document.querySelector('meta[name="likes-api"]').content, document.querySelector('meta[name="likes-count-file"]').content);
+const gallery = document.querySelector("#clips");
+const progress = document.querySelector("#progress");
+const videoSheet = document.querySelector("#video-sheet");
+const showVideos = document.querySelector("#show-videos");
+const hideVideos = document.querySelector("#hide-videos");
+const dialog = document.querySelector("#player");
+const video = document.querySelector("#video");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const mobileStage = matchMedia("(max-width: 750px)");
+const effects = makeCubeEffects();
+const panel = document.querySelector(".panel");
+const offer = document.querySelector("#xo-offer");
+const xoTools = document.querySelector("#xo-tools");
+const xoMessage = document.querySelector("#xo-message");
+const xoRestart = document.querySelector("#xo-restart");
+let xo, offeredFace;
+let videoTarget;
+
+let cube = makeCube(), history = [], unlocked = new Set(), previewOpacity = 0;
+let yaw = -.53, pitch = .42, width = 0, height = 0, pixelRatio = 1;
+let busy = false, drawing = false, displayMove, hitAreas = [], drag;
+let wholeCube = true, selectedFace = 0;
+
+const lightFaceInk = index => [0,1].includes(index) ? "#fff" : "#122c50";
+const faceButtons = faces.map((face,index) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "face-option";
+  button.title = face.name + " грань";
+  button.setAttribute("aria-label",button.title);
+  button.style.setProperty("--tone",face.color);
+  button.style.setProperty("--ink",lightFaceInk(index));
+  button.style.setProperty("--launch-x",((1-index)*100) + "%");
+  button.style.setProperty("--delay",(index*24) + "ms");
+  button.addEventListener("click",() => {
+    selectedFace = index;
+    updateGoal(false);
+    modeFace.focus();
+  });
+  faceField.append(button);
+  return button;
+});
+
+function updateGoal(expanded) {
+  const open = !wholeCube && expanded;
+  modeAll.setAttribute("aria-pressed",String(wholeCube));
+  modeFace.setAttribute("aria-pressed",String(!wholeCube));
+  modeFace.setAttribute("aria-expanded",String(open));
+  modeFace.title = faces[selectedFace].name + " грань";
+  faceField.hidden = !open;
+  faceSwatch.hidden = wholeCube;
+  faceSwatch.style.setProperty("--tone",faces[selectedFace].color);
+  faceButtons.forEach((button,index) => {
+    const active = selectedFace === index;
+    button.setAttribute("aria-pressed",String(active));
+    button.textContent = active ? "✓" : "";
+  });
+  announce("");
+}
+
+modeFace.addEventListener("click",() => {
+  wholeCube = false;
+  updateGoal(faceField.hidden);
+});
+modeAll.addEventListener("click",() => {
+  wholeCube = true;
+  updateGoal(false);
+});
+document.querySelector(".panel").addEventListener("keydown",event => {
+  if (event.key !== "Escape" || faceField.hidden) return;
+  updateGoal(false);
+  modeFace.focus();
+});
+updateGoal(false);
+document.addEventListener("pointerdown",()=>document.body.classList.add("pointer-input"),true);
+document.addEventListener("keydown",event=>{
+  if(event.key==="Tab") document.body.classList.remove("pointer-input");
+},true);
+offer.addEventListener("close",()=>{
+  if(offer.returnValue==="yes" && offeredFace) void startXO(offeredFace.normal);
+  offeredFace=undefined;
+});
+document.querySelector("#xo-exit").addEventListener("click",endXO);
+xoRestart.addEventListener("click",()=>{
+  if(!xo) return;
+  clearTimeout(xo.timer);
+  xo.board.fill("");
+  xo.waiting=false;
+  xo.result=undefined;
+  xo.animating=false;
+  updateXO();
+});
+
+function showLikes() {
+  likeButton.setAttribute("aria-pressed", String(likes.liked));
+  likeButton.disabled = likes.liked || likes.pending;
+  const description = likes.total === null
+    ? "Общий счётчик недоступен"
+    : "Всего лайков: " + likes.total;
+  likeCount.textContent = likes.total ?? "—";
+  likeButton.title = description;
+  likeButton.setAttribute("aria-label",(likes.liked ? "Лайк поставлен. " : "Поставить лайк. ") + description);
+}
+
+likeButton.addEventListener("click", async () => {
+  const pending = likes.vote();
+  showLikes();
+  try {
+    await pending;
+    announce(likes.shared ? "Спасибо! Лайк сохранён. Полная автосборка открыта." : "Полная автосборка открыта. Общий счётчик доступен только для чтения.");
+  } catch {
+    announce("Лайк не удалось записать. Попробуй ещё раз.");
+  } finally {
+    showLikes();
+  }
+});
+function refreshLikes() { void likes.refresh().then(showLikes, showLikes); }
+showLikes();
+refreshLikes();
+window.addEventListener("focus", refreshLikes);
+window.addEventListener("pageshow",event=>{ if(event.persisted) refreshLikes(); });
+window.addEventListener("pagehide",likes.flush);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="hidden") likes.flush();
+});
+
+const lockIcon = '<svg class="clip-state" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+const playIcon = '<svg class="clip-state" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>';
+const clipRows = faces.map((face,index) => {
+  const row = document.createElement("section");
+  row.className = "clip-row";
+  row.style.setProperty("--tone",face.color);
+  row.style.setProperty("--shade",face.shade);
+  row.style.setProperty("--ink",lightFaceInk(index));
+  row.innerHTML = `<span class="clip-badge" aria-hidden="true"></span>
+    <h3>${face.name} грань</h3>
+    <div class="clip-actions">
+      <button class="close clip-action" type="button"></button>
+      <button class="clip-skip" type="button">Открыть просто так</button>
+    </div>`;
+  const badge = row.querySelector(".clip-badge");
+  const action = row.querySelector(".clip-action");
+  const skip = row.querySelector(".clip-skip");
+  action.addEventListener("click",() => {
+    if (unlocked.has(index)) openClip(index);
+    else void goToFace(index);
+  });
+  skip.addEventListener("click",() => openClip(index));
+  gallery.append(row);
+  return {row,badge,action};
+});
+
+function announce(text) {
+  if(message.textContent===text) return;
+  message.removeAttribute("data-pulse");
+  message.textContent=text;
+  if(text) {
+    void message.offsetWidth;
+    message.setAttribute("data-pulse","");
+  }
+}
+
+function refreshClips() {
+  for (const [index,{row,badge,action}] of clipRows.entries()) {
+    const open = unlocked.has(index);
+    row.dataset.open = String(open);
+    badge.innerHTML = open ? playIcon : lockIcon;
+    action.textContent = open ? "Смотреть видео" : "Перейти";
+    action.setAttribute("aria-label",action.textContent + " · " + faces[index].name + " грань");
+    action.disabled = !open && (busy || !context);
+  }
+  progress.textContent = unlocked.size + "/6";
+  progress.setAttribute("aria-label","Открыто " + unlocked.size + " из 6 видео");
+}
+
+function openClip(index) {
+  const face = faces[index];
+  videoTarget = clipRows[index].action;
+  unlocked.add(index);
+  refreshClips();
+  document.querySelector("#clip-title").textContent = face.name + " грань";
+  document.querySelector("#video-note").textContent = face.src ? "" : "Демонстрационный ролик";
+  video.src = face.src || demoVideo;
+  dialog.showModal();
+  video.play().catch(() => {});
+}
+
+async function goToFace(index) {
+  if (busy || videoSheet.classList.contains("closing")) return;
+  setBusy(true);
+  await closeVideoSheet(canvas);
+  if (xo) endXO();
+  wholeCube = false;
+  selectedFace = index;
+  updateGoal(false);
+  announce("Собери " + faces[index].target + " грань куба.");
+  await aimCamera(colorNormal(index));
+  setBusy(false);
+}
+
+showVideos.addEventListener("click",() => videoSheet.showModal());
+async function closeVideoSheet(focusTarget = showVideos) {
+  if (!videoSheet.open || videoSheet.classList.contains("closing")) return;
+  videoSheet.classList.remove("initial");
+  videoSheet.classList.add("closing");
+  const animations = videoSheet.getAnimations?.() ?? [];
+  await Promise.allSettled(animations.map(animation => animation.finished));
+  videoSheet.close();
+  videoSheet.classList.remove("closing");
+  focusTarget.focus({preventScroll:true});
+}
+hideVideos.addEventListener("click",() => void closeVideoSheet());
+videoSheet.addEventListener("cancel",event => {
+  event.preventDefault();
+  void closeVideoSheet();
+});
+videoSheet.addEventListener("click",event => {
+  if (event.target === videoSheet) void closeVideoSheet();
+});
+
+document.querySelector("#close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("close", () => {
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  videoTarget?.focus({preventScroll:true});
+});
+
+function camera(v) {
+  return rotate(rotate(v, 1, yaw), 0, pitch);
+}
+
+function project(v) {
+  const [x,y,z] = camera(v);
+  const scale = Math.min(width, height) * (mobileStage.matches ? .183 : .151) * 9 / (9-z);
+  return [width*.5 + x*scale, height*.49-y*scale, z];
+}
+
+function corners(center, u, v, radius) {
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) =>
+    project(add(add(center, scaled(u,i*radius)), scaled(v,j*radius))));
+}
+
+function roundedQuad(points, radius) {
+  context.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const p = points[i], before = points[(i+3)%4], after = points[(i+1)%4];
+    const start = [p[0]+(before[0]-p[0])*radius,p[1]+(before[1]-p[1])*radius];
+    const end = [p[0]+(after[0]-p[0])*radius,p[1]+(after[1]-p[1])*radius];
+    if (i === 0) context.moveTo(...start);
+    else context.lineTo(...start);
+    context.quadraticCurveTo(p[0],p[1],...end);
+  }
+  context.closePath();
+}
+
+function paint() {
+  drawing = false;
+  if (!width || !height) return;
+  context.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  context.clearRect(0,0,width,height);
+  context.save();
+  context.translate(width*.5,height*.75);
+  context.scale(1,.22);
+  const radius = Math.min(width,height)*.32;
+  const shadow = context.createRadialGradient(0,0,0,0,0,radius);
+  shadow.addColorStop(0,"#12385954");
+  shadow.addColorStop(1,"#12385900");
+  context.fillStyle = shadow;
+  context.fillRect(-radius,-radius,radius*2,radius*2);
+  context.restore();
+
+  const surfaces = [];
+  for (const piece of cube) {
+    const moving = displayMove && piece.position[displayMove.axis] === displayMove.layer;
+    const transform = v => moving ? rotate(v,displayMove.axis,displayMove.angle) : v;
+    const position = transform(piece.position);
+    for (const side of piece.sides) {
+      const normal = transform(side.normal), u = transform(side.u), v = transform(side.v);
+      const center = add(position,scaled(normal,.482));
+      const viewNormal = camera(normal), viewCenter = camera(center);
+      if (dot(viewNormal,[-viewCenter[0],-viewCenter[1],9-viewCenter[2]]) <= 0) continue;
+      surfaces.push({piece, normal, center, u, v, depth:viewCenter[2], color:side.color});
+    }
+  }
+  surfaces.sort((a,b) => a.depth-b.depth);
+  hitAreas = [];
+  for (const face of surfaces) {
+    const {piece, normal, center, u, v, color} = face;
+    const activeSlice = displayMove && piece.position[displayMove.axis] === displayMove.layer;
+    context.globalAlpha = 1 - previewOpacity * (activeSlice ? .04 : .84);
+    const outer = corners(center,u,v,.485);
+    roundedQuad(outer,.058);
+    context.fillStyle = "#101c2a";
+    context.fill();
+    const cell = xo && color !== null ? xoCell(normal,piece.position) : -1;
+    hitAreas.push({points:outer, piece, normal, center, cell, color});
+    if (color === null) continue;
+    const tile = corners(center,u,v,.416);
+    roundedQuad(tile,.13);
+    context.fillStyle = xo ? faces[color].shade : faces[color].color;
+    context.fill();
+    const light = clamp(.13 - dot(normal,[-.3,.73,.6])*.25,-.14,.28);
+    const top = Math.min(...tile.map(p => p[1])), bottom = Math.max(...tile.map(p => p[1]));
+    const gloss = context.createLinearGradient(0,top,0,Math.max(top+1,bottom));
+    gloss.addColorStop(0,"rgba(255,255,255," + (0.25-light*.5) + ")");
+    gloss.addColorStop(.42,"rgba(255,255,255," + Math.max(.02,.08-light*.3) + ")");
+    gloss.addColorStop(1,"rgba(0,14,32," + Math.max(.04,.18+light*.57) + ")");
+    context.fillStyle = gloss;
+    context.fill();
+    context.lineWidth = activeSlice && previewOpacity ? 1.5 : .85;
+    context.strokeStyle = activeSlice && previewOpacity ? "#fff0bc" : "#ffffff61";
+    context.stroke();
+    if (xo?.board[cell]) paintMark(face,xo.board[cell],xo.result?.line?.includes(cell));
+  }
+  context.globalAlpha = 1;
+  if (xo?.result?.line) paintWinningLine();
+}
+
+function frame() {
+  if (!drawing) {
+    drawing = true;
+    requestAnimationFrame(paint);
+  }
+}
+
+function cameraTarget(normal) {
+  const [x,y,z] = normal;
+  return y ? {yaw:0,pitch:y*1.52} : {yaw:Math.atan2(-x,z),pitch:.08};
+}
+
+function nearAngle(target,current) {
+  return current + Math.atan2(Math.sin(target-current),Math.cos(target-current));
+}
+
+async function aimCamera(normal,duration = 440) {
+  const target = cameraTarget(normal), startYaw = yaw, startPitch = pitch;
+  const targetYaw = nearAngle(target.yaw,startYaw);
+  await animation(duration,t=>{
+    yaw=startYaw+(targetYaw-startYaw)*t;
+    pitch=startPitch+(target.pitch-startPitch)*t;
+    frame();
+  });
+  yaw=Math.atan2(Math.sin(targetYaw),Math.cos(targetYaw));
+}
+
+function colorNormal(color) {
+  return cube.find(piece=>piece.position.filter(Boolean).length===1 &&
+    piece.sides.some(side=>side.color===color))?.position ?? normalOf(faces[color]);
+}
+
+async function celebrate(color) {
+  if(color===undefined) return;
+  effects.sound("win");
+  if(!reduced.matches) {
+    const startYaw=yaw, startPitch=pitch;
+    await animation(1320,t=>{
+      yaw=startYaw+4*Math.PI*t;
+      pitch=startPitch+(.33-startPitch)*t;
+      frame();
+    });
+  }
+  await aimCamera(colorNormal(color));
+}
+
+async function startXO(normal) {
+  if(busy||xo) return;
+  const view={yaw,pitch};
+  updateGoal(false);
+  panel.inert=true;
+  setBusy(true);
+  await aimCamera(normal);
+  xo={view,board:Array(faces.length*9).fill(""),waiting:false,celebration:0};
+  xoTools.hidden=false;
+  updateXO();
+  setBusy(false);
+  canvas.focus({preventScroll:true});
+}
+
+function endXO() {
+  if(!xo) return;
+  clearTimeout(xo.timer);
+  ({yaw,pitch}=xo.view);
+  xo=undefined;
+  drag=undefined;
+  panel.inert=false;
+  xoTools.hidden=true;
+  canvas.focus({preventScroll:true});
+  frame();
+}
+
+function updateXO() {
+  const winner=xo.result?.winner;
+  xoRestart.hidden=!winner;
+  xoMessage.textContent={X:"Ты выиграл!",O:"Кубик выиграл.",draw:"Ничья."}[winner] ||
+    (xo.waiting ? "Ход кубика…" : "Твой ход ×");
+  frame();
+}
+
+function finishXO(round) {
+  const result=xoOutcome(round.board);
+  if(!result) return false;
+  round.result=result;
+  if(result.line) void showXOWin(round,result);
+  return true;
+}
+
+async function showXOWin(round,result) {
+  round.animating=true;
+  round.celebration=0;
+  drag=undefined;
+  const face=faces[Math.floor(result.line[0]/9)];
+  const target=cameraTarget(normalOf(face)), startYaw=yaw, startPitch=pitch;
+  const targetYaw=nearAngle(target.yaw,startYaw);
+  const current=()=>xo===round && round.result===result;
+  effects.sound("win");
+  await animation(450,t=>{
+    if(!current()) return;
+    yaw=startYaw+(targetYaw-startYaw)*t;
+    pitch=startPitch+(target.pitch-startPitch)*t;
+    frame();
+  });
+  if(!current()) return;
+  round.animating=false;
+  await animation(680,t=>{
+    if(!current()) return;
+    round.celebration=t;
+    frame();
+  });
+}
+
+function chooseXO(index) {
+  if(!xo||xo.waiting||index<0||index>=xo.board.length||xo.board[index]||xo.result) return;
+  const round=xo;
+  round.board[index]="X";
+  effects.sound("mark");
+  if(!finishXO(round)) {
+    round.waiting=true;
+    round.timer=setTimeout(()=>{
+      if(xo!==round) return;
+      const move=xoComputerMove(round.board);
+      round.board[move]="O";
+      round.waiting=false;
+      effects.sound("mark");
+      finishXO(round);
+      updateXO();
+    },330);
+  }
+  updateXO();
+}
+
+function xoCell(normal,position) {
+  const index=faceByNormal.get(normal.join(","));
+  if(index===undefined) return -1;
+  const {axis}=faces[index];
+  return index*9+(position[(axis+2)%3]+1)*3+position[(axis+1)%3]+1;
+}
+
+function xoCellCenter(cell) {
+  const face=faces[Math.floor(cell/9)], slot=cell%9;
+  return add(add(scaled(normalOf(face),1.482),
+    scaled(axes[(face.axis+1)%3],slot%3-1)),
+    scaled(axes[(face.axis+2)%3],Math.floor(slot/3)-1));
+}
+
+function paintMark({center,u,v,color},mark,winning) {
+  const pulse=winning ? 1+.17*Math.sin(Math.PI*xo.celebration) : 1;
+  const size=.25*pulse;
+  const point=(x,y)=>project(add(add(center,scaled(u,x)),scaled(v,y))).slice(0,2);
+  context.save();
+  context.beginPath();
+  if(mark==="X"){
+    context.moveTo(...point(-size,-size)); context.lineTo(...point(size,size));
+    context.moveTo(...point(size,-size)); context.lineTo(...point(-size,size));
+  }else{
+    for(let i=0;i<=24;i++){
+      const angle=2*Math.PI*i/24;
+      const at=point(size*Math.cos(angle),size*Math.sin(angle));
+      if(i===0) context.moveTo(...at);
+      else context.lineTo(...at);
+    }
+    context.closePath();
+  }
+  context.lineCap="round";
+  context.lineJoin="round";
+  const stroke=Math.max(2.5,Math.min(width,height)*.011);
+  context.strokeStyle=color===2||color===3 ? "#25384d99" : "#ffffffec";
+  context.lineWidth=stroke+2;
+  context.stroke();
+  context.strokeStyle=color===5 ? "#000" : faces[color].color;
+  context.lineWidth=stroke;
+  context.stroke();
+  context.restore();
+}
+
+function paintWinningLine() {
+  const line=xo.result.line;
+  if(!xo.celebration || !line.every(cell=>hitAreas.some(area=>area.cell===cell))) return;
+  const [a,b]=[line[0],line[2]].map(cell=>project(xoCellCenter(cell)));
+  const t=Math.min(1,xo.celebration*1.65);
+  context.save();
+  context.beginPath();
+  context.moveTo(a[0],a[1]);
+  context.lineTo(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+  context.lineCap="round";
+  context.strokeStyle="#173458";
+  context.lineWidth=6;
+  context.stroke();
+  context.strokeStyle="#fff";
+  context.lineWidth=2;
+  context.stroke();
+  context.restore();
+}
+
+new ResizeObserver(() => {
+  const box = canvas.getBoundingClientRect();
+  width = box.width;
+  height = box.height;
+  pixelRatio = Math.min(devicePixelRatio || 1, 2);
+  placeOffer();
+  canvas.width = Math.round(width * pixelRatio);
+  canvas.height = Math.round(height * pixelRatio);
+  frame();
+}).observe(canvas);
+
+function inside(points,x,y) {
+  const signs = points.map((a,i) => {
+    const b = points[(i+1)%points.length];
+    return (b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);
+  });
+  return signs.every(n => n >= 0) || signs.every(n => n <= 0);
+}
+
+function dragMove(face, dx, dy) {
+  let best;
+  for (let a = 0; a < 3; a++) {
+    if (Math.abs(face.normal[a]) > .5) continue;
+    const axisVector = cross(face.normal, axes[a]);
+    const axis = axisVector.findIndex(n => n !== 0);
+    const before = project(face.center);
+    const after = project(rotate(face.center,axis,.06));
+    const sx = after[0]-before[0], sy = after[1]-before[1];
+    const size = Math.hypot(sx,sy);
+    if (size < .1) continue;
+    const score = (sx*dx+sy*dy)/size;
+    if (!best || Math.abs(score) > Math.abs(best.score)) best = {axis,score};
+  }
+  if (!best) return null;
+  return {axis:best.axis, layer:face.piece.position[best.axis], count:Math.sign(best.score)};
+}
+
+canvas.addEventListener("pointerdown", event => {
+  if (drag || busy || xo?.animating || event.button !== 0) return;
+  const rect = canvas.getBoundingClientRect();
+  const face = hitAreas.slice().reverse().find(area => inside(area.points,event.clientX-rect.left,event.clientY-rect.top));
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,yaw,pitch,face,moved:false};
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", event => {
+  if (drag?.id !== event.pointerId) return;
+  const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+  if (!drag.moved && Math.hypot(dx,dy) < 14) return;
+  drag.moved = true;
+  if (drag.face && !xo) {
+    const move = dragMove(drag.face,dx,dy);
+    drag = undefined;
+    if (move?.count) void manualTurn(move);
+  } else {
+    yaw = drag.yaw+dx*.012;
+    pitch = clamp(drag.pitch+dy*.01,-1.52,1.52);
+    frame();
+  }
+});
+function release(event) {
+  if (drag?.id === event.pointerId) drag = undefined;
+}
+canvas.addEventListener("pointerup",event=>{
+  if(drag?.id!==event.pointerId) return;
+  const {face,moved,x,y}=drag;
+  const tap=!moved && Math.hypot(event.clientX-x,event.clientY-y)<14;
+  release(event);
+  if(!tap||!face||busy) return;
+  if(xo) chooseXO(face.cell);
+  else if(!offer.open && face.color!==null) showOffer(face);
+});
+canvas.addEventListener("pointercancel",release);
+canvas.addEventListener("lostpointercapture",release);
+
+function placeOffer() {
+  if(!offer.open || !offeredFace) return;
+  const bounds=canvas.getBoundingClientRect();
+  const [tileX,tileY]=project(offeredFace.center);
+  const x=bounds.left+tileX, y=bounds.top+tileY;
+  const w=offer.offsetWidth, h=offer.offsetHeight;
+  const left=clamp(x-w/2,12,Math.max(12,innerWidth-w-12));
+  const below=y+22+h<=innerHeight-12 || y<innerHeight-y;
+  const top=clamp(below ? y+22 : y-h-22,12,Math.max(12,innerHeight-h-12));
+  offer.style.setProperty("--offer-left",left+"px");
+  offer.style.setProperty("--offer-top",top+"px");
+  offer.style.setProperty("--offer-arrow",clamp(x-left,18,w-18)+"px");
+  offer.toggleAttribute("data-above",!below);
+}
+
+function showOffer(face) {
+  offeredFace=face;
+  offer.returnValue="";
+  offer.showModal();
+  placeOffer();
+}
+
+window.addEventListener("resize",placeOffer);
+
+function animation(duration, render) {
+  if (reduced.matches || duration <= 0) {
+    render(1);
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    let start;
+    function tick(now) {
+      start ??= now;
+      const elapsed = clamp((now-start)/duration,0,1);
+      render(elapsed*elapsed*(3-2*elapsed));
+      if (elapsed < 1) requestAnimationFrame(tick);
+      else resolve();
+    }
+    requestAnimationFrame(tick);
+  });
+}
+
+function setBusy(value) {
+  busy = value;
+  for (const control of [mode,hintButton,shuffleButton,solveButton,...faceButtons]) control.disabled = value;
+  for (const [index,{action}] of clipRows.entries()) action.disabled = !unlocked.has(index) && (value || !context);
+}
+
+function reveal() {
+  const completed = completeFaces(cube);
+  const fresh = completed.filter(index => !unlocked.has(index));
+  fresh.forEach(index => unlocked.add(index));
+  if (fresh.length) {
+    refreshClips();
+    stage.classList.remove("reveal");
+    void stage.offsetWidth;
+    stage.classList.add("reveal");
+  }
+  return {fresh, solved:completed.length === 6};
+}
+
+async function animateMove(move, duration) {
+  effects.sound("turn");
+  await animation(duration, progress => {
+    displayMove = {...move, angle:progress*move.count*quarter};
+    frame();
+  });
+  applyMove(cube,move);
+  displayMove = null;
+  frame();
+}
+
+async function manualTurn(move) {
+  if (busy||xo) return;
+  const before=completeFaces(cube);
+  setBusy(true);
+  await animateMove(move,260);
+  record(history,move);
+  const {fresh, solved} = reveal();
+  if (solved) {
+    history = [];
+    announce("Кубик собран. Все видео открыты!");
+  } else if (fresh.length) {
+    announce("Открыто видео: " + fresh.map(index => faces[index].name.toLowerCase()).join(", ") + ".");
+  } else {
+    announce("Ход выполнен.");
+  }
+  await celebrate(completeFaces(cube).find(color=>!before.includes(color)));
+  setBusy(false);
+}
+
+async function showHint() {
+  const [move] = selectedRoute();
+  if (!move) {
+    announce(wholeCube ? "Кубик уже собран." : "Эта грань уже собрана.");
+    return;
+  }
+  setBusy(true);
+  announce("Следующий ход: поворот выделенного слоя на " + Math.abs(move.count) * 90 + "°.");
+  displayMove = {...move,angle:0};
+  try {
+    await animation(175,t => { previewOpacity = t; frame(); });
+    effects.sound("turn");
+    await animation(720,t => { displayMove.angle = t * move.count * quarter; frame(); });
+    await new Promise(resolve => setTimeout(resolve, reduced.matches ? 650 : 260));
+    displayMove.angle = 0;
+    await animation(185,t => { previewOpacity = 1-t; frame(); });
+    announce("Теперь повтори показанный ход.");
+  } finally {
+    displayMove = undefined;
+    previewOpacity = 0;
+    frame();
+    setBusy(false);
+  }
+}
+
+function startScramble(moves) {
+  cube = makeCube();
+  history = [];
+  unlocked = new Set();
+  for (const move of moves) {
+    applyMove(cube,move);
+    record(history,move);
+  }
+  refreshClips();
+  frame();
+}
+
+function newScramble() {
+  let moves, result;
+  do {
+    moves = makeScramble();
+    result = makeCube();
+    moves.forEach(move => applyMove(result,move));
+  } while (completeFaces(result).length);
+  return moves;
+}
+
+hintButton.addEventListener("click",showHint);
+shuffleButton.addEventListener("click",async () => {
+  setBusy(true);
+  unlocked = new Set();
+  refreshClips();
+  announce("Перемешиваем…");
+  const moves = newScramble();
+  await animation(145,t => { canvas.style.opacity = String(1-t*.54); });
+  startScramble(moves.slice(0,-6));
+  await animation(120,t => { canvas.style.opacity = String(.46+t*.54); });
+  for (const move of moves.slice(-6)) {
+    await animateMove(move,112);
+    record(history,move);
+  }
+  announce("Кубик перемешан.");
+  setBusy(false);
+});
+solveButton.addEventListener("click",async () => {
+  const full = wholeCube;
+  const moves = selectedRoute();
+  if (!moves.length) {
+    announce(full ? "Кубик уже собран." : "Эта грань уже собрана.");
+    return;
+  }
+  if (full && !likes.liked) {
+    announce("Поставь лайк, чтобы открыть полную автосборку.");
+    likeButton.focus();
+    return;
+  }
+  setBusy(true);
+  announce(full ? "Собираем кубик…" : "Собираем выбранную грань…");
+  for (const move of moves) {
+    await animateMove(move,Math.min(190,3400/moves.length));
+    record(history,move);
+  }
+  if (full) history = [];
+  const {solved} = reveal();
+  announce(solved ? "Кубик собран. Все видео открыты!" : "Выбранная грань собрана.");
+  await celebrate(full ? completeFaces(cube)[0] : selectedFace);
+  setBusy(false);
+});
+
+function faceTurn(face, reverse) {
+  void manualTurn({axis:face.axis, layer:face.layer, count:reverse ? face.layer : -face.layer});
+}
+
+const middleLayers = [
+  {key:"M", axis:0},
+  {key:"E", axis:1},
+  {key:"S", axis:2},
+];
+
+canvas.addEventListener("keydown",event => {
+  if(busy||xo?.animating) return;
+  const key = event.code.startsWith("Key") ? event.code.slice(3) : event.key.toUpperCase();
+  const face = faces.find(face => face.key === key);
+  if (face) {
+    event.preventDefault();
+    if(xo) void aimCamera(normalOf(face),0);
+    else faceTurn(face,event.shiftKey);
+    return;
+  }
+  if(xo && /^[1-9]$/.test(event.key)){
+    event.preventDefault();
+    const face=faces.reduce((front,next)=>camera(normalOf(next))[2]>camera(normalOf(front))[2] ? next : front);
+    const tangents=axes.filter((_,index)=>index!==face.axis);
+    tangents.sort((a,b)=>Math.abs(camera(b)[0])-Math.abs(camera(a)[0]));
+    const [right,down]=tangents;
+    const digit=Number(event.key)-1;
+    const position=add(normalOf(face),add(
+      scaled(right,(digit%3-1)*Math.sign(camera(right)[0])),
+      scaled(down,(Math.floor(digit/3)-1)*Math.sign(-camera(down)[1]))));
+    chooseXO(xoCell(normalOf(face),position));
+    return;
+  }
+  const middle = !xo && middleLayers.find(layer => layer.key === key);
+  if (middle) {
+    event.preventDefault();
+    void manualTurn({axis:middle.axis,layer:0,count:event.shiftKey ? -1 : 1});
+    return;
+  }
+  if (!xo && (event.key==="Enter" || event.key===" ")) {
+    const nearest=hitAreas.slice().reverse().find(area=>area.color!==null);
+    if(nearest) {
+      event.preventDefault();
+      showOffer(nearest);
+    }
+    return;
+  }
+  if (!event.key.startsWith("Arrow")) return;
+  event.preventDefault();
+  if (event.key === "ArrowLeft") yaw -= .22;
+  if (event.key === "ArrowRight") yaw += .22;
+  if (event.key === "ArrowUp") pitch = clamp(pitch+.18,-1.52,1.52);
+  if (event.key === "ArrowDown") pitch = clamp(pitch-.18,-1.52,1.52);
+  frame();
+});
+
+if (context) startScramble(newScramble());
+else {
+  setBusy(true);
+  announce("Браузер не смог открыть 3D-кубик.");
+  refreshClips();
+}
+videoSheet.classList.add("initial");
+videoSheet.showModal();
+</script>
+</body>
+</html>

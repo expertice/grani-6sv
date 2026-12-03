@@ -28,16 +28,53 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   const levels={easy:'Лёгкий',normal:'Обычный',hard:'Сложный'};
   try{const saved=localStorage.getItem('snow226-bot-level-v1');if(Object.hasOwn(levels,saved))difficulty=saved}catch{}
   const rosterDifficulty=get('rosterDifficulty');
+  const knob=get('levelKnob'),levelKeys=Object.keys(levels);
+  const levelStops=Array.from(venue.querySelectorAll('[data-setting]'));
   function showDifficulty(){
     rosterDifficulty.value=difficulty;
+    const index=levelKeys.indexOf(difficulty),label=rosterDifficulty.selectedOptions[0].textContent;
+    knob.style.setProperty('--angle',((index-1)*65)+'deg');
+    knob.setAttribute('aria-valuenow',String(index+1));
+    knob.setAttribute('aria-valuetext',label);
+    get('openVenue').title='Сложность бота: '+label;
+    get('openVenue').setAttribute('aria-label','Выбрать уровень сложности. Сейчас: '+label);
+    for(const button of levelStops)button.setAttribute('aria-pressed',String(button.dataset.setting===difficulty));
   }
   function changeDifficulty(value){
     if(!Object.hasOwn(levels,value))return;
+    if(difficulty===value)return;
     difficulty=value;
     showDifficulty();
     try{localStorage.setItem('snow226-bot-level-v1',value)}catch{}
   }
   rosterDifficulty.onchange=()=>changeDifficulty(rosterDifficulty.value);
+  for(const button of levelStops)button.onclick=()=>changeDifficulty(button.dataset.setting);
+  function nudgeLevel(delta){changeDifficulty(levelKeys[Math.max(0,Math.min(2,levelKeys.indexOf(difficulty)+delta))])}
+  knob.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowDown','ArrowUp','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    if(e.key==='Home'||e.key==='End')changeDifficulty(levelKeys[e.key==='Home'?0:2]);
+    else nudgeLevel(['ArrowLeft','ArrowDown'].includes(e.key)?-1:1);
+  });
+  let dialPointer=null;
+  function turnDial(e){
+    const rect=knob.getBoundingClientRect();
+    const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+    if(Math.hypot(x,y)<rect.width*.12)return;
+    const angle=Math.atan2(x,-y)*180/Math.PI;
+    changeDifficulty(levelKeys[angle<-32?0:angle>32?2:1]);
+  }
+  knob.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    dialPointer=e.pointerId;knob.setPointerCapture(e.pointerId);turnDial(e);
+  });
+  knob.addEventListener('pointermove',e=>{if(e.pointerId===dialPointer)turnDial(e)});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])knob.addEventListener(event,e=>{if(e.pointerId===dialPointer)dialPointer=null});
+  let lastWheel=-Infinity;
+  knob.addEventListener('wheel',e=>{
+    e.preventDefault();if(!e.deltaY||e.timeStamp-lastWheel<160)return;
+    lastWheel=e.timeStamp;nudgeLevel(Math.sign(-e.deltaY));
+  },{passive:false});
   showDifficulty();
   let flyers=[],flightTime=0,gifts=SnowGifts.field(),actionCam=null;
   let miniProjection=null;
@@ -587,7 +624,18 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     return mode==='aim'&&!Club.paused()&&drag?.kind!=='pan'&&!pinch&&
       (drag?.kind==='pull'||!get('adjust').hidden||(hoverAim&&camera.view==='play'));
   }
-  function updateMini(aim){
+  let guideCacheKey='',guidePoints=[];
+  function guideArc(aim){
+    const actor=players[0],distanceToOpponent=Math.abs(players[1].x-actor.x);
+    const key=[round,turnNumber,Math.floor(flightTime*12),get('angle').value,get('power').value,actor.hat,actor.prize,
+      distanceToOpponent,Math.round(aim.eye.x),Math.round(aim.eye.y),Math.round(aim.origin.x),Math.round(aim.origin.y)].join('|');
+    if(key!==guideCacheKey){
+      guidePoints=forecast(aim,.035,actor.hat?4:24,actor.hat?65:Math.min(380,distanceToOpponent*.58));
+      guideCacheKey=key;
+    }
+    return guidePoints;
+  }
+  function updateMini(aim,arc){
     const visible=aimingGuide()&&!players[0].hat&&camera.view!=='wide';
     if(mini.hidden!==!visible)mini.hidden=!visible;
     if(!visible){mapKey='';return}
@@ -599,7 +647,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       if(mini.width!==Math.round(width*camera.dpr)||mini.height!==Math.round(height*camera.dpr)){
         mini.width=miniBase.width=Math.round(width*camera.dpr);mini.height=miniBase.height=Math.round(height*camera.dpr);
       }
-      drawMapBase(width,height,aim);
+      drawMapBase(width,height,arc);
     }
     miniCtx.setTransform(camera.dpr,0,0,camera.dpr,0,0);miniCtx.clearRect(0,0,width,height);miniCtx.drawImage(miniBase,0,0,width,height);
     for(const tree of gifts.trees){
@@ -614,10 +662,9 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       miniCtx.fillStyle=SnowBirds.types[f.species].map;miniCtx.fill();miniCtx.lineWidth=1;miniCtx.strokeStyle='#112b3d';miniCtx.stroke();
     }
   }
-  function drawMapBase(width,height,aim){
+  function drawMapBase(width,height,arc){
     const c=miniBaseCtx;c.setTransform(camera.dpr,0,0,camera.dpr,0,0);
     c.clearRect(0,0,width,height);c.fillStyle='rgba(25,49,75,.48)';c.fillRect(0,0,width,height);
-    const arc=forecast(aim,.035,24,Math.min(380,Math.abs(players[1].x-players[0].x)*.58));
     const ceil=Math.min(60,...arc.map(p=>p.y),...ghosts[0].map(p=>p.y),...mapGround.map(p=>p.y-95))-15;
     const X=x=>9+(width-18)*x/W,Y=y=>16+(height-20)*(y-ceil)/(H-ceil);
     miniProjection={x:X,y:Y};
@@ -631,7 +678,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(ghosts[0].length>1){
       c.setLineDash([3,5]);c.strokeStyle='#ffd663';c.lineWidth=1.7;pathStroke(c,ghosts[0],X,Y);
     }
-    c.setLineDash([]);c.lineWidth=2;c.strokeStyle='#8effef';if(arc.length)pathStroke(c,arc,X,Y);c.restore();
+    c.setLineDash([]);AimStyles.trace(c,2,arc.map(p=>({x:X(p.x),y:Y(p.y)})));c.restore();
     for(const [i,a] of players.entries()){
       const x=X(a.x),y=Y(a.y),flagY=Math.max(10,y-17),color=i?'#edb7ff':'#a9fa8d';
       c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x,flagY);c.lineTo(x,y);c.stroke();
@@ -667,6 +714,11 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     for(const f of flyers)SnowBirds.drawOnSnow(ctx,f,flightTime,x=>Arena.ground(mask,x));
     SnowGifts.draw(ctx,gifts);FieldKit.draw(ctx,fieldItems,flightTime);
     const aim=mode==='aim'?aimingPose():null;
+    const arc=aim&&aimingGuide()?guideArc(aim):[];
+    if(arc.length>1){
+      ctx.save();ctx.setTransform(camera.dpr,0,0,camera.dpr,0,0);
+      AimStyles.trace(ctx,2,arc.map(p=>screen(p.x,p.y)));ctx.restore();
+    }
     for(const [i,a] of players.entries())drawActor(a,i,i===0?aim:null);
     if(ball){
       if(trail.length>1){
@@ -703,7 +755,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const left=Arena.clamp(foot.x-width/2,1,Math.max(1,w-width-1));
       stride.style.transform='translate('+Math.round(left)+'px,'+Math.round(Arena.clamp(foot.y+3,0,h-44))+'px)';
     }
-    updateMini(aim);drawActionCam();
+    updateMini(aim,arc);drawActionCam();
     if(drag?.kind==='pull')drawGauge(drag);
   }
   function watchBird(bird,hit){
@@ -742,18 +794,8 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function drawGauge(gesture){
     const w=camera.width,h=camera.height,point=gesture.point;
     const power=gesture.active?+get('power').value:0;
-    const pulse=.5+.5*Math.sin((elapsed-gesture.began)*8),radius=23+pulse*1.6;
-    const cx=Arena.clamp(point.x,radius+4,w-radius-4),cy=Arena.clamp(point.y-38,50,h-5);
-    const start=-Math.PI*.95,span=Math.PI*.90;
-    ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(12,40,42,'+(.66+.23*pulse)+')';ctx.lineWidth=8;
-    ctx.beginPath();ctx.arc(cx,cy,radius,start,start+span);ctx.stroke();
-    ctx.lineWidth=4.8;
-    for(let i=0;i<power;i+=2){
-      ctx.strokeStyle='hsl('+(128*(1-i/100))+' 86% 54%)';
-      ctx.beginPath();ctx.arc(cx,cy,radius,start+i*span/100,start+Math.min(i+2,power)*span/100);ctx.stroke();
-    }
-    ctx.textAlign='center';ctx.textBaseline='bottom';ctx.font='800 16px system-ui';ctx.lineWidth=3.5;ctx.strokeStyle='#173b35';
-    ctx.strokeText(power+'%',cx,cy-radius-3);ctx.fillStyle='#fffae4';ctx.fillText(power+'%',cx,cy-radius-3);ctx.restore();
+    const cx=Arena.clamp(point.x,39,w-39),cy=Arena.clamp(point.y-48,31,h-29);
+    AimStyles.gauge(ctx,2,cx,cy,power);
   }
   function pill(cx,cy,text){
     ctx.save();ctx.font='bold 14px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';

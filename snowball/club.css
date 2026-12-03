@@ -115,3 +115,20 @@ html.court-immersive,html.court-immersive body{height:100dvh;overflow:hidden}.co
 #autoBot{border:1px solid #d6bd7e;border-radius:10px;background:#183c30;color:#ffe7b0;font:750 16px var(--sport);padding:0 12px}
 #autoBot[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ad945a}
 @media (orientation:landscape) and (max-height:580px){.roster-actions{width:95%}.roster-actions .select-hero{flex:1}}
+
+.roster-scene[open]{grid-template-rows:10.4% minmax(0,1fr) auto max(17%,98px)}
+.likeness-ribbon{position:relative;z-index:2;margin:3px 4%;padding:5px 13px;text-align:center;text-wrap:balance;font:750 clamp(11px,3cqw,14px)/1.15 var(--sport);letter-spacing:.045em;color:#ffe9b1;background:linear-gradient(90deg,#62202c,#842a39 35%,#67202c);border-block:1px solid #deb778;clip-path:polygon(0 0,100% 0,98% 50%,100% 100%,0 100%,2% 50%)}
+.level-picker{display:grid;justify-items:center;gap:7px;padding:12px 0}
+.level-knob{--angle:0deg;position:relative;width:78px;aspect-ratio:1;border:4px double #ddbf74;border-radius:50%;background:repeating-conic-gradient(from 2deg,#b89461 0deg 2deg,#51422d 3deg 10deg);box-shadow:0 2px 6px #0008;touch-action:none;cursor:grab}
+.level-knob:focus-visible,.level-stops button:focus-visible{outline:2px solid #fff3ae;outline-offset:3px}
+.level-knob i{position:absolute;inset:5px;transform:rotate(var(--angle));border-radius:50%;border:1px solid #a68c55;background:radial-gradient(at 38% 30%,#47745d,#17372b 72%);box-shadow:inset 0 0 4px #040e08}
+.level-knob i::after{content:"";position:absolute;left:46%;top:5%;width:8%;height:34%;border-radius:3px;background:#ffe4a0;box-shadow:0 1px 3px #302413}
+.level-stops{display:flex;justify-content:center;flex-wrap:wrap;gap:4px}
+.level-stops button{min-height:36px;border:1px solid #a78d60;border-radius:6px;color:#ffebbe;background:#274535;padding:4px 8px;font:700 15px var(--sport)}
+.level-stops button[aria-pressed=true]{color:#2e281a;background:#efd49c;outline:1px solid #efd49c}
+@media (orientation:landscape) and (max-height:580px){
+  .roster-scene[open]{grid-template-rows:minmax(0,1fr) auto}
+  .likeness-ribbon{grid-row:2;grid-column:1/-1;font-size:12px}
+  .level-picker{display:flex;justify-content:center;align-items:center;padding:3px 0 8px}
+  .level-knob{width:53px;flex:none}
+}
