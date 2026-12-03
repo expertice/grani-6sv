@@ -1,9 +1,10 @@
 'use strict';
 const MouthSounds=(()=>{
   // Offsets and lengths in the 24 kHz mono Foley bank, before browser resampling.
-  const cues={"effort":[0,8161],"release":[8331,7440],"snow":[15941,7680],"cry":[103121,4032],"splat":[107363,6900],"fear":[35001,6000],"fallWhistle":[43571,9360],"land":[53101,8880],"angry-sparrow":[62151,9360],"angry-crow":[71681,11280],"angry-gull":[83131,12000],"strike":[95301,7440]};
-  const base=new URL('audio/',document.currentScript.src),files=['mouth-foley.wav?v=splat1','lip-pop.ogg'];
+  const cues={"effort":[0,5760],"release":[6000,4320],"snow":[10560,5520],"cry":[16320,5040],"splat":[21600,6960],"fear":[28800,4080],"fallWhistle":[33120,8160],"land":[41520,6960],"angry-sparrow":[48720,7680],"angry-crow":[56640,10560],"angry-gull":[67440,11520],"strike":[79200,5760],"win":[85200,10320],"loss":[95760,8160],"boost":[104160,4800]};
+  const base=new URL('audio/',document.currentScript.src),files=['gym-foley.wav','lip-pop.ogg','soft-thump.ogg','mitten-smack.ogg','snow-crunch.ogg','sleeve.ogg'];
   const pending=[],voices=new Set();
+  const accents={};
   let cryVoice=null;
   let context,bus,loading,bytes,bank,pop,enabled=true,epoch=0;
   try{enabled=localStorage.getItem('snow226-sound')!=='off'}catch{}
@@ -19,13 +20,18 @@ const MouthSounds=(()=>{
     if(!enabled||document.hidden)return;
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     if(!context){
-      try{context=new AC();bus=context.createGain();bus.gain.value=.56;bus.connect(context.destination)}catch{return}
+      try{context=new AC();bus=context.createGain();bus.gain.value=.64;
+        const dynamics=context.createDynamicsCompressor();
+        dynamics.threshold.value=-10;dynamics.knee.value=9;dynamics.ratio.value=5;
+        dynamics.attack.value=.003;dynamics.release.value=.095;bus.connect(dynamics);dynamics.connect(context.destination)}catch{return}
     }
     if(context.state!=='running')context.resume().then(flush).catch(()=>{});
     if(!loading){
       bytes??=files.map(read);
       const decode=async p=>{try{const data=await p;return data?await context.decodeAudioData(data):null}catch{return null}};
-      loading=Promise.all([decode(bytes[0]).then(b=>{bank=b;flush()}),decode(bytes[1]).then(b=>{pop=b})]);
+      const names=['soft','smack','snow','sleeve'];
+      loading=Promise.all([decode(bytes[0]).then(b=>{bank=b;flush()}),decode(bytes[1]).then(b=>{pop=b}),
+        ...names.map((name,i)=>decode(bytes[i+2]).then(b=>{accents[name]=b}))]);
     }
   }
   function bind(input){
@@ -77,8 +83,19 @@ const MouthSounds=(()=>{
       const whistle=cues.fallWhistle;
       one(bank,now+.115,whistle[0]/24000,whistle[1]/24000,pitch,volume*.31,pan);
     }
-    if(pop&&['strike','land'].includes(cue)){
-      one(pop,now+.017,0,pop.duration,rate*(cue==='land'?.71:1.04),volume*.48,pan);
+    const layer=(name,after,speed,level,limit)=>{
+      const sample=accents[name];if(!sample)return;
+      const length=Math.min(sample.duration,limit);
+      const v=one(sample,now+after,0,length,speed,volume*level,pan);
+      const end=now+after+length/speed;
+      v.gain.gain.setValueAtTime(volume*level,Math.max(now+after,end-.025));v.gain.gain.linearRampToValueAtTime(0,end);
+    };
+    if(cue==='release')layer('sleeve',0,1.55,.65,.27);
+    if(cue==='snow'||cue==='splat'||cue==='land')layer('snow',.014,rate*(cue==='snow'?1.04:.88),cue==='snow'?.86:.33,.39);
+    if(cue==='splat'||cue==='strike')layer('smack',0,rate*(cue==='splat'?1.18:.97),.69,.34);
+    if(cue==='land')layer('soft',0,rate*.9,.68,.38);
+    if(pop&&['land','splat'].includes(cue)){
+      one(pop,now+.017,0,pop.duration,rate*(cue==='land'?.71:1.04),volume*.37,pan);
     }
   }
   function flush(){

@@ -268,3 +268,13 @@ const Arena = (() => {
   }
   return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,shot,advance,upcomingContact,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();
+
+// Keep published match links opening the current court. The bird gallery and the current
+// court also use Arena and retain their own entry points.
+if (typeof document !== 'undefined' && document.querySelector('main > header details.settings') &&
+    document.getElementById('assets') && document.getElementById('field')) {
+  const match = new URL('play.html', location.href);
+  match.search = location.search;
+  match.hash = location.hash;
+  location.replace(match.href);
+}
