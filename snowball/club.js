@@ -3,16 +3,21 @@ const Club=(()=>{
   const get=id=>document.getElementById(id);
   const stats={'09':{force:25,speed:4,health:102,dodge:.09},'02':{force:24,speed:4,health:102,dodge:.11},'29':{force:24,speed:4,health:103,dodge:.10},'14':{force:25,speed:4,health:101,dodge:.10}};
   const ids=['09','02',...(window.snowClubExtras||[])],cats=['Бусты','Штрафы','Помехи'],key='snow226-club-v1';
-  let data={hero:'09',stage:1,seen:[],prize:null,awaiting:false};
+  let data={hero:'09',botHero:null,stage:1,seen:[],prize:null,awaiting:false};
   try{const saved=JSON.parse(localStorage.getItem(key));if(saved){
     if(ids.includes(saved.hero))data.hero=saved.hero;
+    if(ids.includes(saved.botHero))data.botHero=saved.botHero;
     if(Number.isSafeInteger(saved.stage)&&saved.stage>0)data.stage=saved.stage;
     if(Array.isArray(saved.seen))data.seen=[...new Set(saved.seen.filter(id=>Object.hasOwn(FieldKit.items,id)))];
     if(FieldKit.rewards.includes(saved.prize))data.prize=saved.prize;
     data.awaiting=saved.awaiting===true&&data.stage>=3&&!data.prize;
   }}catch{}
   function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{}}
-  let onPick,onPause,heroIndex=0,group=2,queue=[],current=null;
+  function botHero(){
+    const others=ids.filter(id=>id!==data.hero);
+    return data.botHero??others[(data.stage-1)%others.length];
+  }
+  let editingBot=false,onPick,onPause,heroIndex=0,group=2,queue=[],current=null;
   const catalog=cats.map((_,i)=>Object.values(FieldKit.items).filter(item=>item.group===i));
   const positions=[0,0,catalog[2].findIndex(item=>item.id==='net')];
   const atlasCache={};
@@ -136,8 +141,17 @@ const Club=(()=>{
   }
   function install(choose,pause){
     onPick=choose;onPause=pause;
-    get('openRoster').disabled=get('openGallery').disabled=false;
-    get('openRoster').onclick=()=>{onPause();heroIndex=ids.indexOf(data.hero);roster();get('roster').showModal()};
+    function openRoster(bot){
+      onPause();editingBot=bot;
+      heroIndex=ids.indexOf(bot?botHero():data.hero);
+      get('rosterTitle').textContent=bot?'Герой бота':'Выбрать героя';
+      get('autoBot').hidden=!bot;
+      get('autoBot').setAttribute('aria-pressed',String(data.botHero===null));
+      roster();get('roster').showModal();
+    }
+    get('openBotRoster').disabled=get('openRoster').disabled=get('openGallery').disabled=false;
+    get('openRoster').onclick=()=>openRoster(false);
+    get('openBotRoster').onclick=()=>openRoster(true);
     get('openGallery').onclick=()=>{onPause();showGallery();get('gallery').showModal()};
     for(const id of ['roster','gallery']){
       const d=get(id);d.querySelector('.club-close').onclick=()=>d.close();d.addEventListener('close',pump);
@@ -146,7 +160,15 @@ const Club=(()=>{
     get('readInfo').onclick=accept;get('discovery').addEventListener('cancel',e=>{e.preventDefault();accept()});
     carousel(get('roster'),[get('flagStage')],'prevHero','nextHero',roster);
     carousel(get('gallery'),[get('displayCase'),get('exhibits')],'prevExhibit','nextExhibit',moveGallery);
-    get('pickHero').onclick=()=>{const id=ids[heroIndex],changed=id!==data.hero;data.hero=id;save();get('roster').close();if(changed)onPick(id)};
+    function pick(id){
+      let changed;
+      if(editingBot){
+        const previous=botHero();data.botHero=id;changed=previous!==botHero();
+      }else{changed=data.hero!==id;data.hero=id}
+      save();get('roster').close();if(changed)onPick();
+    }
+    get('autoBot').onclick=()=>pick(null);
+    get('pickHero').onclick=()=>pick(ids[heroIndex]);
   }
   const paused=()=>['venue','result','gallery','roster','discovery'].some(id=>get(id).open);
   const full=get('full'),root=document.documentElement;
@@ -157,5 +179,5 @@ const Club=(()=>{
     else{root.classList.toggle('court-immersive');get('status').textContent=root.classList.contains('court-immersive')?'Экран развёрнут в пределах браузера':'Обычный экран'}
   }catch{get('status').textContent='Браузер ограничил полноэкранный режим'}syncFull()};
   document.addEventListener('fullscreenchange',syncFull);document.addEventListener('webkitfullscreenchange',syncFull);
-  return {data,save,stats,ids,illustration,discover,install,paused,pump};
+  return {data,save,stats,ids,botHero,illustration,discover,install,paused,pump};
 })();

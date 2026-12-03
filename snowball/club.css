@@ -107,3 +107,11 @@ html.court-immersive,html.court-immersive body{height:100dvh;overflow:hidden}.co
   .brass-label{font-size:clamp(10px,2.8dvh,14px)}.exhibit-plaque h3{font-size:clamp(18px,5.3dvh,27px)}.exhibit-plaque p{font-size:clamp(12px,3.6dvh,17px)}
   .info-card #discoveryArt{width:78px}
 }
+
+/* The opposing avatar and its team ribbon share a tap target. */
+.rival-choice::after{content:"";position:absolute;inset:0;pointer-events:auto}
+.roster-actions{align-self:stretch;width:82%;display:flex;justify-content:center;align-items:stretch;gap:6px;min-height:0}
+.roster-actions .select-hero{width:78%}
+#autoBot{border:1px solid #d6bd7e;border-radius:10px;background:#183c30;color:#ffe7b0;font:750 16px var(--sport);padding:0 12px}
+#autoBot[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ad945a}
+@media (orientation:landscape) and (max-height:580px){.roster-actions{width:95%}.roster-actions .select-hero{flex:1}}

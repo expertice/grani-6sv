@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122f27"><title>Кастинг прицела · Снежная перемена</title>
+<link rel="stylesheet" href="casting.css?v=1">
+</head><body><main>
+<header class="mast"><div class="brand"><span class="shield" aria-hidden="true">226</span><h1>Кастинг прицела</h1></div><a href="../play.html?v=rival-cast">В игру <span aria-hidden="true">↗</span></a></header>
+<div class="layout"><section class="bench" aria-labelledby="sampleName">
+  <header class="bench-head"><div><span class="number" id="sampleNo">01 / 05</span><h2 id="sampleName">Тренерский мел</h2></div><div class="arrows"><button type="button" id="prev" aria-label="Предыдущий вариант">‹</button><button type="button" id="next" aria-label="Следующий вариант">›</button></div></header>
+  <div class="court"><canvas id="sample" aria-label="Пробный двор. Ведите от героя в сторону броска. Управление также доступно ползунками ниже."></canvas></div>
+  <div class="settings"><label for="power">Сила <output id="powerValue" for="power">64%</output><input id="power" type="range" min="0" max="100" value="64"></label>
+  <label for="angle">Угол <output id="angleValue" for="angle">36°</output><input id="angle" type="range" min="-180" max="180" value="36"></label>
+  <button type="button" class="throw" id="launch">Бросить</button></div>
+  <p class="hint">Веди от героя в сторону броска. Возврат на фигуру обнуляет силу. Золотой пунктир на карте показывает прошлый бросок.</p>
+</section>
+<nav class="catalog" aria-label="Пять вариантов прицела"><h2>Варианты</h2><div id="options"></div></nav></div>
+</main><script src="../arena.js?v=club1"></script><script src="aim-styles.js?v=1"></script><script src="casting.js?v=1"></script></body></html>
