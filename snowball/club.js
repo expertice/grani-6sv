@@ -41,10 +41,11 @@ const Club=(()=>{
     }
     exhibit('exhibit',entry);
   }
+  function cardImage(id){return id==='02'?'hero-02-hq.png':assets[id+'-hero'].src}
   function roster(delta=0){
     heroIndex=(heroIndex+delta+ids.length)%ids.length;
-    const id=ids[heroIndex],s=stats[id];get('heroArt').src=assets[id+'-hero'].src;get('heroArt').alt='Герой № '+id+' в геройской позе';get('heroName').textContent='Герой № '+id;
-    for(const [name,off] of [['prevHero',-1],['nextHero',1]])get(name).querySelector('img').src=assets[ids[(heroIndex+off+ids.length)%ids.length]+'-hero'].src;
+    const id=ids[heroIndex],s=stats[id];get('heroArt').src=cardImage(id);get('heroArt').alt='Герой № '+id+' в геройской позе';get('heroName').textContent='Герой № '+id;
+    for(const [name,off] of [['prevHero',-1],['nextHero',1]])get(name).querySelector('img').src=cardImage(ids[(heroIndex+off+ids.length)%ids.length]);
     const dl=get('heroStats');dl.replaceChildren();
     for(const [name,value] of [['Сила',s.force],['Шаги',s.speed],['Здоровье',s.health],['Уворот',Math.round(s.dodge*100)+'%']]){
       const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=value;cell.append(dt,dd);dl.append(cell);
