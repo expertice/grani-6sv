@@ -5,7 +5,7 @@
   const ink=document.createElement('canvas');ink.width=Arena.width;ink.height=Arena.height;
   const snowCtx=ink.getContext('2d'), images={};
   const badge=(name)=>'<svg class="icon" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';
-  const venue=get('venue'),result=get('result');
+  const venue=get('venue'),result=get('result'),briefing=get('briefing');
   const stats=Club.stats,wins=[0,0];
   const W=Arena.width,H=Arena.height;
   let stage=Club.data.stage,fieldItems=[],botPrize=null,turnNoticeUntil=0,displayedSteps='';
@@ -1012,7 +1012,6 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
   });
   get('angle').oninput=get('power').oninput=()=>{if(mode==='aim')setCamera('play');showInputs()};
-  const briefing=get('briefing');
   get('enterGame').onclick=()=>briefing.close();
   briefing.addEventListener('close',()=>{
     if(!ready)return;
