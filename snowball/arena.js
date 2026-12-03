@@ -159,6 +159,15 @@ const Arena = (() => {
   function retaliate(mask,f,actor){
     f.state='revenge';f.age=0;f.pitch=0;f.route=flightRoute(mask,f,{x:actor.x,y:actor.y-57},true);
   }
+  function pursue(mask,f,actor,dt){
+    const to={x:actor.x,y:actor.y-57};
+    const end=f.route[f.route.length-1];
+    if(!end||Math.hypot(end.x-to.x,end.y-to.y)>4){
+      const lift=f.y>ground(mask,f.x)-f.r-10;
+      f.route=flightRoute(mask,f,to,lift);
+    }
+    return followRoute(f,dt)&&Math.hypot(f.x-to.x,f.y-to.y)<=4;
+  }
   function returnToLane(mask,f){
     const x=clamp(f.x,f.left+14,f.right-14);
     f.state='returning';f.age=0;f.route=flightRoute(mask,f,{x,y:f.altitude+f.amplitude*Math.sin(x*2*Math.PI/f.wave+f.phase)},false);
@@ -248,5 +257,5 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,100)};
   }
-  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,shot,advance,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,followRoute,returnToLane,botLevels};
+  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,shot,advance,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();

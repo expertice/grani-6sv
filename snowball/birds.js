@@ -2,9 +2,9 @@
 const SnowBirds = (() => {
   const tau=Math.PI*2;
   const types={
-    sparrow:{label:'Воробей',lane:'Нижний ярус',size:37,r:10,beat:5.7,glide:.16,wing:.63,feet:'#ad8566',map:'#e8a56a',body:[2,2,244,91],feather:[251,2,131,136],eye:[.87,.22]},
-    crow:{label:'Ворона',lane:'Средний ярус',size:52,r:14,beat:3.1,glide:.35,wing:.77,feet:'#494450',map:'#9da8bd',body:[2,144,244,85],feather:[251,144,148,136],eye:[.84,.19]},
-    gull:{label:'Чайка',lane:'Верхний ярус',size:64,r:16,beat:2.1,glide:.65,wing:.89,feet:'#dca278',map:'#fff2bb',body:[2,286,244,71],feather:[251,286,161,136],eye:[.85,.19]}
+    sparrow:{damage:8,knockback:36,label:'Воробей',lane:'Нижний ярус',size:37,r:10,beat:5.7,glide:.16,wing:.63,feet:'#ad8566',map:'#e8a56a',body:[2,2,244,91],feather:[251,2,131,136],eye:[.87,.22]},
+    crow:{damage:15,knockback:60,label:'Ворона',lane:'Средний ярус',size:52,r:14,beat:3.1,glide:.35,wing:.77,feet:'#494450',map:'#9da8bd',body:[2,144,244,85],feather:[251,144,148,136],eye:[.84,.19]},
+    gull:{damage:23,knockback:88,label:'Чайка',lane:'Верхний ярус',size:64,r:16,beat:2.1,glide:.65,wing:.89,feet:'#dca278',map:'#fff2bb',body:[2,286,244,71],feather:[251,286,161,136],eye:[.85,.19]}
   };
   let atlas;
   async function load(url){
