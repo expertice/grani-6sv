@@ -39,7 +39,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function showDifficulty(){for(const b of levelButtons)b.checked=b.value===difficulty;get('levelName').textContent=levels[difficulty]}
   for(const b of levelButtons)b.onchange=()=>{if(!b.checked)return;difficulty=b.value;showDifficulty();try{localStorage.setItem('snow226-bot-level-v1',difficulty)}catch{}};
   showDifficulty();
-  let flyers=[],flightTime=0;
+  let flyers=[],flightTime=0,gifts=SnowGifts.field(),actionCam=null;
   let miniProjection=null;
   const miniBase=document.createElement('canvas'),miniBaseCtx=miniBase.getContext('2d');
   function sizeCamera(){
@@ -78,11 +78,19 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     return {x:(left+right)/2,y:(top+bottom)/2};
   }
   function follow(dt,snap=false){
-    if(camera.view==='free'||drag?.kind==='pull')return;
+    if(camera.view==='free')return;
     const w=camera.width,h=camera.height,actor=players[turn],dir=Math.sign(players[1-turn].x-actor.x)||1;
     let z=nearZoom(),x,y;
     if(camera.view==='wide'){z=wideZoom();x=W/2;y=H/2}
-    else if(ball){
+    else if(drag?.kind==='pull'){
+      z=drag.zoom;
+      const dx=drag.point.x-drag.start.x,dy=drag.point.y-drag.start.y;
+      const edgeX=Math.max(0,1-Math.min(drag.start.x,w-drag.start.x)/(w*.25));
+      const edgeY=Math.max(0,1-Math.min(drag.start.y,h-drag.start.y)/(h*.18));
+      const recenterX=(actor.x-drag.camX)*edgeX,recenterY=(actor.y-54-drag.camY)*edgeY;
+      x=drag.camX+recenterX+Arena.clamp(dx*.65,-w*.23,w*.23)/z;
+      y=drag.camY+recenterY+Arena.clamp(dy*.55,-h*.20,h*.20)/z;
+    }else if(ball){
       z=Math.max(w/W,nearZoom()*.69);
       x=ball.x+ball.vx*.12;y=ball.y+ball.vy*.10;
     }else if(focus){
@@ -91,16 +99,13 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       x=actor.x-dir*grabRadius(z)/z;y=actor.y-h*.26/z;
     }
     const halfW=w/2/z,halfH=h/2/z;
-    if(camera.view!=='wide'){
+    if(camera.view!=='wide'&&drag?.kind!=='pull'){
       if(ball||focus)x=bound(x,halfW,W-halfW);
       y=bound(y,(ball||focus)?-230+halfH:halfH,H-halfH);
     }
     const blend=snap?1:1-Math.exp(-dt*(ball?9.5:5.8));
     camera.zoom+=(z-camera.zoom)*blend;
     camera.x+=(x-camera.x)*blend;camera.y+=(y-camera.y)*blend;
-    if(mode==='aim'&&camera.view==='play'){
-      camera.x=actor.x-dir*grabRadius(camera.zoom)/camera.zoom;
-    }
     // Keep a fast projectile inside the frame even while the camera is changing scale.
     if(ball&&camera.view==='play'){
       const dx=w*.39/camera.zoom,dy=h*.38/camera.zoom;
@@ -121,6 +126,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     for(const id of controls)get(id).disabled=!playerTurn||(['left','right'].includes(id)&&moves===0);
     for(const [i,prefix] of ['p','e'].entries()){
       const a=players[i];get(prefix+'Name').textContent='Игрок-'+(i+1);get(prefix+'Portrait').src=images[a.id+'-hero'].src;
+      get(prefix+'Portrait').parentElement.dataset.armed=String(Boolean(a.doubleAttack));
       get(prefix+'Bar').max=stats[a.id].health;get(prefix+'Bar').value=a.hp;get(prefix+'Hp').textContent=a.hp;
     }
     get('round').textContent=round;
@@ -154,7 +160,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     mapGround=[];for(let x=0;x<=W;x+=6)mapGround.push({x,y:Arena.ground(mask,x)});mapKey='';
   }
   function startRound(){
-    if(!ready)return;MouthSounds.stop();clearGesture(false);walking=null;botSteps=null;turnNumber=0;defeated=null;noticeUntil=0;get('birdNews').hidden=true;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;activeShot=null;round++;
+    if(!ready)return;gifts=SnowGifts.field();actionCam=null;MouthSounds.stop();clearGesture(false);walking=null;botSteps=null;turnNumber=0;defeated=null;noticeUntil=0;get('birdNews').hidden=true;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;activeShot=null;round++;
     seedPlace=get('place').value;mask=Arena.generate();paintSnow();flightTime=0;flyers=Arena.makeFlyers(mask);
     const id=picked(),other=ids.find(i=>i!==id);
     players=[id,other].map((n,i)=>{const x=i?798:160;return {id:n,hp:stats[n].health,x,y:Arena.ground(mask,x),launch:DuelActors.launch(n),skip:0}});
@@ -194,7 +200,12 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const w=walking,a=players[turn];w.time=Math.min(w.end/30,w.time+dt);
     const root=DuelActors.pose(a.id,w.clip,w.time*30).world.root.x;
     const desired=Math.round(Arena.stride*Arena.clamp(root/w.length,0,1)),n=desired-w.advanced;
-    if(n>0){Arena.walk(mask,a,w.direction,players[1-turn],n);w.advanced=desired}
+    if(n>0){
+      const from=a.x;Arena.walk(mask,a,w.direction,players[1-turn],n);w.advanced=desired;
+      if(SnowGifts.pickup(gifts,a,from)){
+        a.boostAt=elapsed;playAt('boost',a.x);birdNotice('Игрок-'+(turn+1)+' · следующий бросок ×2',1.8);updateHud();
+      }
+    }
     if(w.time>=w.end/30){walking=null;mode=turn?'bot':'aim';setStatus(turn?'Соперник целится':'Ваш ход');updateHud()}
   }
   function move(direction){
@@ -204,7 +215,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function throwBall(angle,power,windup=0){
     if(mode!=='aim'&&mode!=='bot')return;
     if(!turn)lastAim=[angle,power];hoverAim=false;
-    const a=players[turn];activeShot={angle,power,actor:a,dir:Math.sign(players[1-turn].x-a.x)||1,originX:a.x,started:elapsed-windup,stepped:false,riseAt:null,clip:DuelActors.throwClip(power)};
+    const a=players[turn];activeShot={angle,power,actor:a,dir:Arena.throwDirection(a,players[1-turn],angle),originX:a.x,started:elapsed-windup,stepped:false,riseAt:null,clip:DuelActors.throwClip(power)};
     clearGesture(false);setCamera('play');focus=null;track=[];sampleAt=0;
     a.throwPose=activeShot;playAt('effort',a.x);mode='shot';clock=windup;releaseDone=false;lastImpact='';impactAt=0;ball=null;trail=[];drag=null;
     setStatus(turn?'Замах соперника':'Замах');updateHud();
@@ -213,7 +224,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const target=players[1-turn],b=ball;lastImpact=kind;impactAt=clock;focus={x:Arena.clamp(b.x,0,W),y:Arena.clamp(b.y,-100,H)};
     track.push({x:b.x,y:b.y});ghosts[turn]=track.slice();mapKey='';
     if(kind==='hit'){
-      const damage=Math.round(stats[players[turn].id].force*(.34+.66*b.power/100));
+      const damage=Math.round(stats[players[turn].id].force*(.34+.66*b.power/100))*b.multiplier;
       focus.damage=damage;target.hp=Math.max(0,target.hp-damage);startFall(1-turn,b);focus.followActor=target;
       playAt('splat',b.x);
       setStatus('Попадание · −'+damage+' здоровья');SnowFx.emit(particles,b.x,b.y,kind,b.power,b.dir);
@@ -311,6 +322,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function birdStrike(f){
     const victim=f.offender,target=players[victim],type=SnowBirds.types[f.species];
     const close=activeShot?.bird===f&&activeShot.close;
+    watchBird(f,true);
     const dir=f.facing||Math.sign(target.x-players[1-victim].x)||1;
     target.hp=Math.max(0,target.hp-type.damage);startFall(victim,{dir,power:type.knockback});
     SnowFx.emit(particles,f.x,f.y,'revenge',type.knockback,dir);playAt('strike',f.x,f.species);
@@ -334,6 +346,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
         Arena.retaliate(mask,f,target);playAt('angry',f.x,f.species);
         if(activeShot?.bird===f&&activeShot.close)setStatus(message);else birdNotice(message,1.35);
       }
+      if(f.state==='revenge')watchBird(f,false);
       if(f.state==='revenge'&&Arena.pursue(mask,f,players[f.offender],dt)){
         birdStrike(f);
         if(mode==='ending')break;
@@ -343,7 +356,9 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function animate(dt){
     clock+=dt;elapsed+=dt;
     if(mode==='won')return;
-    if(mode!=='ending')updateBirds(dt);
+    if(mode!=='ending'){
+      SnowGifts.tick(gifts,dt,players,mask);updateBirds(dt);
+    }
     for(const [i,a] of players.entries()){updateFall(a,i,dt);if(mode!=='ending')advanceThrowPose(a,i)}
     if(focus?.followActor){focus.x=focus.followActor.x;focus.y=focus.followActor.y-32}
     if(turnNoticeUntil&&elapsed>=turnNoticeUntil){get('turnBanner').hidden=true;turnNoticeUntil=0}
@@ -354,6 +369,8 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(mode==='skip'){if(clock>=1.15)beginTurn(1-turn);return}
     if(mode==='walk'){animateStep(dt);return}
     if(mode==='bot'&&clock>.78){
+      const gift=SnowGifts.target(gifts,players[1],moves);
+      if(gift&&startStep(Math.sign(gift.x-players[1].x)||1))return;
       const cfg=Arena.botLevels[difficulty];
       if(botSteps==null)botSteps=Math.random()<cfg.walkChance?Math.min(moves,1+Math.floor(Math.random()*cfg.maxWalk)):0;
       if(botSteps>0){
@@ -366,7 +383,12 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const release=activeShot.actor.launch[activeShot.clip].time;
     const launchNow=!releaseDone&&clock>=release;
     if(launchNow){
-      releaseDone=true;ball=Arena.shot(activeShot.actor,players[1-turn],activeShot.angle,activeShot.power);thrownAt=clock;track.push({x:ball.x,y:ball.y});
+      releaseDone=true;
+      const actor=activeShot.actor,hand=actor.launch[activeShot.clip],scale=giftScale(actor);
+      const origin={x:actor.x+activeShot.dir*hand.x*scale,y:actor.y-hand.y*scale};
+      ball=Arena.shot(actor,players[1-turn],activeShot.angle,activeShot.power,origin);ball.multiplier=activeShot.actor.doubleAttack?2:1;
+      if(activeShot.actor.doubleAttack){activeShot.actor.doubleAttack=false;updateHud()}
+      thrownAt=clock;track.push({x:ball.x,y:ball.y});
       playAt('release',ball.x);SnowFx.emit(particles,ball.x,ball.y,'release',ball.power,ball.dir);
       setStatus('Снежок в полёте');
     }
@@ -403,10 +425,10 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(!shot.actor.throwPose&&!players[1-turn].fall&&clock>impactAt+1.23)beginTurn(1-turn);
   }
   function drawRig(a,dir,clip,frame,options={}){
-    const pose=DuelActors.pose(a.id,clip,frame),scale=DuelActors.scale;
+    const pose=options.pose||DuelActors.pose(a.id,clip,frame),scale=DuelActors.scale;
     ctx.save();ctx.globalAlpha*=options.opacity??1;
     const bank=options.ground||0;
-    ctx.translate(a.x,a.y);
+    ctx.translate(a.x,a.y);const growth=giftScale(a);ctx.scale(growth,growth);
     if(bank){
       // Hide the submerged silhouette against the same surface used for sliding.
       ctx.beginPath();ctx.moveTo(-145,-300);ctx.lineTo(145,-300);
@@ -417,13 +439,30 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(options.duck){ctx.translate(-26*options.duck,0);ctx.rotate(-.16*options.duck);ctx.scale(1,1-.42*options.duck)}
     ctx.translate(-pose.world.root.x+(options.shift||0),0);
     DuelActors.paint(ctx,a.id,pose);
+    if(options.snowball&&!pose.sprites.some(s=>s.path==='rig/snowball')){
+      const p=pose.world.release_point;circle(p.x,-p.y,10.5,'#f6fcff','#67869a');
+    }
     if(clip==='throw'||clip==='throw_strong'){
       const power=a.throwPose?.power??Number(get('power').value);
       SnowFx.effort(ctx,pose,frame,power);
     }
     ctx.restore();
   }
-  function drawActor(a,i){
+  function giftScale(a){
+    const t=elapsed-(a.boostAt??-5);
+    return t<0||t>=.66?1:1+.18*Math.abs(Math.sin(t*Math.PI*4.5))*(1-t/.66);
+  }
+  function aimingPose(){
+    const a=players[0],angle=+get('angle').value,power=+get('power').value;
+    const pulling=drag?.kind==='pull'&&drag.active;
+    const clip=pulling?DuelActors.throwClip(power):'idle';
+    const frame=pulling?windupFor(power)*30:Math.max(0,elapsed-(a.idleSince||0))*30%DuelActors.clips.idle;
+    const dir=Arena.throwDirection(a,players[1],angle),pose=DuelActors.pose(a.id,clip,frame);
+    const hand=DuelActors.handOffset(pose),scale=giftScale(a);
+    return {dir,clip,frame,pose,origin:{x:a.x+dir*hand.x*scale,y:a.y-hand.y*scale}};
+  }
+  function aimBall(aim){return Arena.shot(players[0],players[1],+get('angle').value,+get('power').value,aim.origin)}
+  function drawActor(a,i,aim){
     const facing=Math.sign(players[1-i].x-a.x)||1;
     const idleFrame=(a.idleSince==null?elapsed*30+19*i:Math.max(0,elapsed-a.idleSince)*30)%DuelActors.clips.idle;
     ctx.fillStyle='rgba(31,60,95,.16)';ctx.beginPath();ctx.ellipse(a.x,a.y,21,4,0,0,Math.PI*2);ctx.fill();
@@ -455,14 +494,15 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
         if(standing<1)drawRig(a,shot.dir,'throw',t*30,{opacity:1-standing});
         if(standing)drawRig(a,facing,'idle',idleFrame,{opacity:standing});
       }
-    }else if(mode==='aim'&&i===0&&drag?.kind==='pull'&&drag.active){
-      const power=+get('power').value;drawRig(a,facing,DuelActors.throwClip(power),windupFor(power)*30);
+    }else if(aim){
+      drawRig(a,aim.dir,aim.clip,aim.frame,{pose:aim.pose,snowball:true});
     }else{
       const duck=evade?.id===a.id?smooth(evade.time/.12)*(1-smooth((evade.time-.34)/.37)):0;
       const alarm=Arena.clamp(((a.alarmUntil||0)-elapsed)/.17,0,1);
       drawRig(a,facing,'idle',idleFrame,{duck:Math.max(duck,alarm*.17)});
       if(alarm)SnowBirds.fearMark(ctx,a.x-facing*17,a.y-98,alarm,-facing);
     }
+    SnowGifts.aura(ctx,a,elapsed-(a.boostAt??-5));
     if(mode==='aim'&&i===0){
       const cx=a.x,cy=a.y-116;
       ctx.fillStyle='#11666f';ctx.strokeStyle='#edfffc';ctx.lineWidth=2;ctx.beginPath();
@@ -499,16 +539,19 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     pathStroke(ctx,points,identity,identity);ctx.strokeStyle='#ffd663';ctx.lineWidth=2.8/z;
     pathStroke(ctx,points,identity,identity);ctx.restore();
   }
-  function updateMini(){
+  function updateMini(aim){
     const visible=!settings.open&&mode==='aim'&&camera.view!=='wide'&&(hoverAim||drag?.kind==='pull'||!get('adjust').hidden);
     if(mini.hidden===visible)mini.hidden=!visible;
     if(!visible){mapKey='';return}
     const rect=mini.getBoundingClientRect(),width=Math.round(rect.width),height=Math.round(rect.height);
     if(!width||!height)return;
-    const key=[width,height,camera.dpr,get('angle').value,get('power').value,...players.map(a=>a.x+','+a.y)].join('|');
+    const key=[width,height,camera.dpr,Math.round(aim.origin.x),Math.round(aim.origin.y),get('angle').value,get('power').value,...players.map(a=>a.x+','+a.y)].join('|');
     if(key!==mapKey){
-      mapKey=key;mini.width=miniBase.width=Math.round(width*camera.dpr);mini.height=miniBase.height=Math.round(height*camera.dpr);
-      drawMapBase(width,height);
+      mapKey=key;
+      if(mini.width!==Math.round(width*camera.dpr)||mini.height!==Math.round(height*camera.dpr)){
+        mini.width=miniBase.width=Math.round(width*camera.dpr);mini.height=miniBase.height=Math.round(height*camera.dpr);
+      }
+      drawMapBase(width,height,aim);
     }
     miniCtx.setTransform(camera.dpr,0,0,camera.dpr,0,0);miniCtx.clearRect(0,0,width,height);miniCtx.drawImage(miniBase,0,0,width,height);
     for(const f of flyers){
@@ -517,10 +560,10 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       miniCtx.fillStyle=SnowBirds.types[f.species].map;miniCtx.fill();miniCtx.lineWidth=1;miniCtx.strokeStyle='#112b3d';miniCtx.stroke();
     }
   }
-  function drawMapBase(width,height){
+  function drawMapBase(width,height,aim){
     const c=miniBaseCtx;c.setTransform(camera.dpr,0,0,camera.dpr,0,0);
     c.clearRect(0,0,width,height);c.fillStyle='rgba(25,49,75,.48)';c.fillRect(0,0,width,height);
-    const launch=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value);
+    const launch=aimBall(aim);
     const arc=[{x:launch.x,y:launch.y}];
     const maxLength=Math.min(380,Math.abs(players[1].x-players[0].x)*.58);
     for(let i=0;i<24;i++){
@@ -541,7 +584,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(ghosts[0].length>1){
       c.setLineDash([3,5]);c.strokeStyle='#ffd663';c.lineWidth=1.7;pathStroke(c,ghosts[0],X,Y);
     }
-    c.setLineDash([2,4]);c.lineWidth=2;c.strokeStyle='#8effef';pathStroke(c,arc,X,Y);c.restore();
+    c.setLineDash([]);c.lineWidth=2;c.strokeStyle='#8effef';pathStroke(c,arc,X,Y);c.restore();
     for(const [i,a] of players.entries()){
       const x=X(a.x),y=Y(a.y),flagY=Math.max(10,y-17),color=i?'#edb7ff':'#a9fa8d';
       c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x,flagY);c.lineTo(x,y);c.stroke();
@@ -575,16 +618,26 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(!matte&&right>W)drawSideExtension(true);
     ctx.drawImage(ink,0,0);
     for(const f of flyers)SnowBirds.drawOnSnow(ctx,f,flightTime,x=>Arena.ground(mask,x));
-    if(mode==='aim'){
-      drawPrevious(ghosts[turn]);
-      const preview=Arena.shot(players[0],players[1],+get('angle').value,+get('power').value);
-      for(let j=0;j<9;j++){
-        if(Arena.advance(mask,preview,players[1],.030))break;
-        circle(preview.x,preview.y,3.8-j*.22,'#efffff','#237382');
+    SnowGifts.draw(ctx,gifts.boxes);
+    const aim=mode==='aim'?aimingPose():null;
+    let preview=aim?aimBall(aim):null;
+    if(aim)drawPrevious(ghosts[turn]);
+    if(!turn&&mode==='shot'&&!releaseDone&&activeShot){
+      const s=activeShot,a=s.actor,p=DuelActors.pose(a.id,s.clip,(elapsed-s.started)*30),hand=DuelActors.handOffset(p),scale=giftScale(a);
+      preview=Arena.shot(a,players[1],s.angle,s.power,{x:a.x+s.dir*hand.x*scale,y:a.y-hand.y*scale});
+    }
+    if(preview){
+      const points=[{x:preview.x,y:preview.y}];
+      for(let j=0;j<12;j++){
+        const end=Arena.advance(mask,preview,players[1],.022);
+        points.push({x:preview.x,y:preview.y});if(end)break;
       }
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.lineWidth=3.8/z;ctx.strokeStyle='#174f61ba';pathStroke(ctx,points,x=>x,y=>y);
+      ctx.lineWidth=1.8/z;ctx.strokeStyle='#cbfff1';pathStroke(ctx,points,x=>x,y=>y);ctx.restore();
     }
     if(mode==='shot'&&lastImpact)drawPrevious(ghosts[turn]);
-    for(const [i,a] of players.entries())drawActor(a,i);
+    for(const [i,a] of players.entries())drawActor(a,i,i===0?aim:null);
     if(ball){
       if(trail.length>1){
         ctx.save();ctx.lineWidth=3.6/z;ctx.strokeStyle='#17576c';ctx.lineCap='round';
@@ -618,15 +671,57 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const left=Arena.clamp(foot.x-width/2,1,Math.max(1,w-width-1));
       stride.style.transform='translate('+Math.round(left)+'px,'+Math.round(Arena.clamp(foot.y+3,0,h-44))+'px)';
     }
-    updateMini();
-    if(drag?.kind==='pull'){
-      const a=drag.start,b=drag.point;
-      ctx.save();ctx.lineWidth=3;ctx.strokeStyle='#156776';ctx.setLineDash([6,5]);
-      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
-      circle(a.x,a.y,5,'#fff','#1b6878');circle(b.x,b.y,10,'rgba(242,255,255,.82)','#1b6878');
-      if(drag.active)pill(Arena.clamp(b.x,28,w-28),Arena.clamp(b.y-24,20,h-18),get('power').value+'%');
-      ctx.restore();
+    updateMini(aim);drawActionCam();
+    if(drag?.kind==='pull')drawGauge(drag);
+  }
+  function watchBird(bird,hit){
+    const index=bird.offender;if(index==null)return;
+    const victim=players[index],p=screen(victim.x,victim.y-52);
+    const margin=18*camera.zoom;
+    const offscreen=p.x<margin||p.x>camera.width-margin||p.y<margin||p.y>camera.height-margin;
+    if(actionCam?.bird!==bird){
+      if(!offscreen||(!hit&&Math.hypot(bird.x-victim.x,bird.y-victim.y+56)>Math.max(112,bird.speed*1.35)))return;
+      actionCam={bird,index,left:screen(players[turn].x,0).x>camera.width/2,until:Infinity,hitAt:null};
     }
+    if(hit){actionCam.until=elapsed+1.35;actionCam.hitAt=elapsed}
+  }
+  function drawActionCam(){
+    if(!actionCam)return;
+    if(elapsed>=actionCam.until||mode==='won'){actionCam=null;return}
+    const {index,bird,left,hitAt}=actionCam,victim=players[index],w=camera.width,h=camera.height;
+    const cw=Math.min(228,Math.max(128,w*.36),w*.48);
+    const ch=Math.min(142,Math.max(86,h*.22)),x=left?8:w-cw-8,y=h-ch-10;
+    const birdX=hitAt===null?bird.x:victim.x,birdY=hitAt===null?bird.y:victim.y-48;
+    const minX=Math.min(victim.x-43,birdX-19),maxX=Math.max(victim.x+43,birdX+19);
+    const minY=Math.min(victim.y-115,birdY-21),maxY=Math.max(victim.y+9,birdY+16);
+    const zoom=Math.min((cw-10)/(maxX-minX),(ch-22)/(maxY-minY)),cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,cw,ch,9);ctx.clip();ctx.fillStyle=skyColors[seedPlace][1];ctx.fillRect(x,y,cw,ch);
+    ctx.save();ctx.translate(x+cw/2,y+(ch+16)/2);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);
+    SnowBackdrop.draw(ctx,images['location-'+seedPlace],seedPlace,{x:cx,y:cy,width:cw,height:ch,zoom},Math.min(cw/W,ch/H),false);
+    ctx.drawImage(ink,0,0);drawSideExtension(false);drawSideExtension(true);
+    SnowGifts.draw(ctx,gifts.boxes);drawActor(victim,index);
+    SnowBirds.drawOnSnow(ctx,bird,flightTime,x=>Arena.ground(mask,x));SnowFx.draw(ctx,particles);ctx.restore();
+    ctx.fillStyle='#153e31';ctx.fillRect(x,y,cw,17);ctx.fillStyle='#fff0c8';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.font='700 10px system-ui';ctx.fillText('Экшн-камера · Игрок-'+(index+1),x+7,y+9);
+    if(hitAt!==null){ctx.textAlign='right';ctx.fillStyle='#ffc56a';ctx.font='800 16px system-ui';
+      ctx.fillText('−'+SnowBirds.types[bird.species].damage,x+cw-8,y+30);}
+    ctx.restore();ctx.save();ctx.strokeStyle='#e3b65b';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x,y,cw,ch,9);ctx.stroke();ctx.restore();
+  }
+  function drawGauge(gesture){
+    const w=camera.width,h=camera.height,point=gesture.point;
+    const power=gesture.active?+get('power').value:0;
+    const pulse=.5+.5*Math.sin((elapsed-gesture.began)*8),radius=23+pulse*1.6;
+    const cx=Arena.clamp(point.x,radius+4,w-radius-4),cy=Arena.clamp(point.y-38,50,h-5);
+    const start=-Math.PI*.95,span=Math.PI*.90;
+    ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(12,40,42,'+(.66+.23*pulse)+')';ctx.lineWidth=8;
+    ctx.beginPath();ctx.arc(cx,cy,radius,start,start+span);ctx.stroke();
+    ctx.lineWidth=4.8;
+    for(let i=0;i<power;i+=2){
+      ctx.strokeStyle='hsl('+(128*(1-i/100))+' 86% 54%)';
+      ctx.beginPath();ctx.arc(cx,cy,radius,start+i*span/100,start+Math.min(i+2,power)*span/100);ctx.stroke();
+    }
+    ctx.textAlign='center';ctx.textBaseline='bottom';ctx.font='800 16px system-ui';ctx.lineWidth=3.5;ctx.strokeStyle='#173b35';
+    ctx.strokeText(power+'%',cx,cy-radius-3);ctx.fillStyle='#fffae4';ctx.fillText(power+'%',cx,cy-radius-3);ctx.restore();
   }
   function pill(cx,cy,text){
     ctx.save();ctx.font='bold 14px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -660,12 +755,16 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   function pullTo(p){
     drag.point=p;const facing=Math.sign(players[1].x-players[0].x)||1;
     const dx=(drag.start.x-p.x)*facing,dy=p.y-drag.start.y;
-    const length=Math.hypot(dx,dy);drag.active=dx>4&&length>13;
+    const length=Math.hypot(dx,dy);drag.active=length>5;
     if(!drag.active){get('angle').value=drag.original[0];get('power').value=drag.original[1]}
     else{
-      const maxPull=Arena.clamp(Math.min(camera.width,camera.height)*.32,76,142);
-      get('angle').value=Math.round(Arena.clamp(Math.atan2(dy,dx)*180/Math.PI,8,78));
-      get('power').value=Math.round(Arena.clamp(100*length/maxPull,12,100));
+      const px=(p.x-drag.start.x)/length,py=(p.y-drag.start.y)/length;
+      const roomX=Math.abs(px)<.001?Infinity:(px<0?drag.start.x:camera.width-drag.start.x)/Math.abs(px);
+      const roomY=Math.abs(py)<.001?Infinity:(py<0?drag.start.y:camera.height-drag.start.y)/Math.abs(py);
+      const pull=Arena.clamp(Math.min(camera.width,camera.height)*.32,76,142);
+      const maxPull=Math.max(6,Math.min(pull,(Math.min(roomX,roomY)-2)*.90));
+      get('angle').value=Math.round(Math.atan2(dy,dx)*180/Math.PI);
+      get('power').value=Math.round(Arena.clamp(100*length/maxPull,1,100));
     }
     showInputs();
   }
@@ -679,14 +778,11 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     }
     const a=players[0],feet=screen(a.x,a.y),head=screen(a.x,a.y-106);
     const onActor=Math.abs(p.x-feet.x)<=grabRadius(camera.zoom)&&p.y>=head.y-12&&p.y<=feet.y+12;
-    if(onActor){
-      if(camera.view!=='play'){
-        const facing=Math.sign(players[1].x-a.x)||1;
-        setCamera('play');follow(1,true);
-        const reserve=facing>0?p.x:camera.width-p.x;
-        if(reserve<camera.width/2){clearGesture(false);return}
-      }
-      drag={kind:'pull',id:e.pointerId,start:p,point:p,original:[get('angle').value,get('power').value],active:false};
+    const hand=aimingPose().origin,held=screen(hand.x,hand.y);
+    if(onActor||distance(p,held)<Math.max(19,11*camera.zoom)){
+      setCamera('play');
+      drag={kind:'pull',id:e.pointerId,start:p,point:p,began:elapsed,camX:camera.x,camY:camera.y,zoom:camera.zoom,
+        original:[get('angle').value,get('power').value],active:false};
     }else drag={kind:'pan',id:e.pointerId,start:p,point:p,active:false};
   });
   canvas.addEventListener('pointerenter',e=>{hoverAim=e.pointerType==='mouse'&&mode==='aim'});
@@ -740,7 +836,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     const page=new DOMParser().parseFromString(await response.text(),'text/html');
     const data=JSON.parse(page.getElementById('assets').textContent);
     const keys=['09-hero','02-hero','09-2','09-5','09-7','location-1','location-2','location-3'];
-    await Promise.all(keys.map(async key=>{images[key]=await DuelActors.loadImage(data.images[key])}));
+    await Promise.all(keys.map(async key=>{images[key]=await DuelActors.loadImage(key==='09-hero'?'portrait-09-v3.png':data.images[key])}));
     await Promise.all([DuelActors.load(images),SnowBirds.load('bird-atlas.png?v=flock1')]);
     for(const id of ids)get('pick'+id).src=images[id+'-hero'].src;
     ready=true;startRound();requestAnimationFrame(frame);

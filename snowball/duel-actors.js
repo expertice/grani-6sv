@@ -28,6 +28,10 @@ const DuelActors = (() => {
     }
     return result;
   }
+  function handOffset(pose){
+    const p=pose.sprites.find(s=>s.path==="rig/snowball")||pose.world.release_point;
+    return {x:(p.x-pose.world.root.x)*scale,y:p.y*scale};
+  }
   async function load(images){
     const [boy,girl,atlas,regions]=await Promise.all([json('spine-09/09-side.json?v=rise1'),json('spine-02/02-side.json?v=rise1'),loadImage('spine-02/02-side.png'),json('spine-02/regions.json')]);
     const cut=cut09Rig(rigPixels(images['09-2']),{'5':rigPixels(images['09-5']),'7':rigPixels(images['09-7'])});
@@ -37,8 +41,8 @@ const DuelActors = (() => {
       const launch={};
       for(const clip of ['throw','throw_strong']){
         const event=sk.animations[clip].events.find(e=>e.name==='release');
-        const p=samplePose(sk,clip,event.time*30).world.release_point;
-        launch[clip]={x:p.x*scale,y:p.y*scale,time:event.time};
+        const pose=samplePose(sk,clip,event.time*30);
+        launch[clip]={...handOffset(pose),time:event.time};
       }
       const air=Array.from({length:16},(_,f)=>Math.abs(samplePose(sk,'hit_back',f).world.root.x));
       rigs[id]={sk,textures:textures(sk,parts),launch,air};
@@ -59,5 +63,5 @@ const DuelActors = (() => {
       ctx.drawImage(r.image,r.x,r.y,r.w,r.h,-s.w/2,-s.h/2,s.w,s.h);ctx.restore();
     }
   }
-  return {scale,clips,load,loadImage,throwClip,pose,paint,slideClock,launch:id=>rigs[id].launch};
+  return {scale,clips,handOffset,load,loadImage,throwClip,pose,paint,slideClock,launch:id=>rigs[id].launch};
 })();

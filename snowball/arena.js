@@ -82,10 +82,16 @@ const Arena = (() => {
     }
   }
   function dodgeChance(speed){return clamp(.10+(speed-4)*.03,.02,.40)}
-  function shot(actor,other,angle,power){
-    const dir=other.x>=actor.x?1:-1, rad=angle*Math.PI/180, speed=210+5.25*power;
+  function throwDirection(actor,other,angle){
+    const toward=other.x>=actor.x?1:-1;
+    return toward*(Math.abs(angle)>90?-1:1);
+  }
+  function shot(actor,other,angle,power,origin){
+    const toward=other.x>=actor.x?1:-1,dir=throwDirection(actor,other,angle);
+    const rad=angle*Math.PI/180,speed=210+5.25*power;
     const hand=actor.launch?.[power>=95?'throw_strong':'throw']??{x:51,y:73};
-    return {x:actor.x+dir*hand.x,y:actor.y-hand.y,vx:dir*speed*Math.cos(rad),vy:-speed*Math.sin(rad),power,dir};
+    return {x:origin?.x??(actor.x+dir*hand.x),y:origin?.y??(actor.y-hand.y),
+      vx:toward*speed*Math.cos(rad),vy:-speed*Math.sin(rad),power,dir};
   }
   function makeFlyers(mask,random=Math.random){
     const lanes=[
@@ -266,7 +272,7 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,100)};
   }
-  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,shot,advance,upcomingContact,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
+  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();
 
 // Keep published match links opening the current court. The bird gallery and the current
