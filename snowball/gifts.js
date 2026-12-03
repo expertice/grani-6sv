@@ -1,68 +1,136 @@
 'use strict';
 const SnowGifts=(()=>{
-  function field(){return {boxes:[],next:2.5,side:0}}
+  // The six 160px cells are the three approved parcels followed by the three tree designs.
+  const kinds=[
+    {name:'Ловкость',bird:'gull',color:'#77d68a',badge:'+1 шаг'},
+    {name:'Здоровье',bird:'crow',color:'#ff9c98',badge:'+25'},
+    {name:'Двойной урон',bird:'sparrow',color:'#8bbcff',badge:'×2'}
+  ];
+  const boxSize=36;
+  let atlas,coverage;
+  async function load(){
+    atlas=await DuelActors.loadImage('winter-props.png');
+    const c=document.createElement('canvas');c.width=480;c.height=320;
+    const g=c.getContext('2d');g.drawImage(atlas,0,0);
+    coverage=g.getImageData(0,0,c.width,c.height).data;
+  }
+  function field(){return {boxes:[],trees:[],next:3+Math.random()*5}}
+  function plant(state,players,mask,random=Math.random){
+    const left=Math.min(...players.map(p=>p.x)),span=Math.abs(players[1].x-players[0].x);
+    const slots=[.17,.35,.65,.83];
+    for(let i=0;i<3;i++){
+      const index=Math.floor(random()*slots.length),fraction=slots.splice(index,1)[0]+(random()-.5)*.064;
+      const x=Math.round(left+span*fraction);
+      state.trees.push({x,y:Arena.ground(mask,x),cell:3+i,size:82+random()*17,
+        shear:0,bendSpeed:0,compression:0,impactAge:1});
+    }
+  }
+  function landing(players,mask,random){
+    const [a,b]=players[0].x<=players[1].x?players:[players[1],players[0]];
+    // Each traversable column has one surface. Choose a ground point on the perpendicular bisector.
+    const delta=x=>{const y=Arena.ground(mask,x);return Math.hypot(x-a.x,y-a.y)-Math.hypot(x-b.x,y-b.y)};
+    let lastX=Math.ceil(a.x),last=delta(lastX),best=lastX,min=Math.abs(last);
+    const crossings=[];
+    for(let x=lastX+1;x<=Math.floor(b.x);x++){
+      const value=delta(x);
+      if(Math.abs(value)<min){best=x;min=Math.abs(value)}
+      if(last===0||last*value<0)crossings.push(Math.abs(last)<=Math.abs(value)?lastX:x);
+      lastX=x;last=value;
+    }
+    return crossings.length?crossings[Math.floor(random()*crossings.length)]:best;
+  }
   function tick(state,dt,players,mask){
-    state.next-=dt;
-    if(state.next<=0){
-      let spawned=false;
-      for(const side of [state.side,1-state.side]){
-        if(state.boxes.some(b=>b.side===side))continue;
-        const actor=players[side],behind=Math.sign(actor.x-players[1-side].x)||(side?1:-1);
-        const x=Arena.clamp(actor.x+behind*(40+Math.random()*22),45,Arena.width-45);
-        if((x-actor.x)*behind<19)continue;
-        const floor=Arena.ground(mask,x);
-        state.boxes.push({x,y:Math.max(-24,floor-222),vy:8,side,atRest:false,squash:0,bounces:0});
-        state.side=1-side;spawned=true;break;
+    for(const tree of state.trees){
+      tree.y=Arena.ground(mask,tree.x);tree.impactAge+=dt;
+      // A damped spring swings back past the resting pose.
+      tree.bendSpeed+=(-120*tree.shear-7.5*tree.bendSpeed)*dt;tree.shear+=tree.bendSpeed*dt;
+      tree.compression=Math.max(0,1-tree.impactAge/.24)*.13;
+    }
+    if(!state.boxes.length){
+      state.next-=dt;if(state.next>0)return;
+      const x=landing(players,mask,Math.random);
+      state.boxes.push({x,y:Arena.ground(mask,x)-225,vy:9,cell:Math.floor(Math.random()*3),size:boxSize,
+        atRest:false,squash:0,bounces:0});
+      state.next=8+Math.random()*8;
+    }
+    const box=state.boxes[0],floor=Arena.ground(mask,box.x);
+    box.squash=Math.max(0,box.squash-3.7*dt);
+    if(box.atRest&&Math.abs(box.y-floor)<.1)return;
+    box.atRest=false;box.y+=box.vy*dt+260*dt*dt;box.vy+=520*dt;
+    if(box.y<floor)return;
+    box.y=floor;box.bounces++;box.squash=Math.min(1,box.vy/340);box.vy=-Math.abs(box.vy)*.38;
+    if(-box.vy<24){box.vy=0;box.atRest=true}
+  }
+  function pickup(state,actor,from,maxHp){
+    const b=state.boxes[0];if(!b||!b.atRest||actor.x===from)return null;
+    if(b.x<Math.min(actor.x,from)-12||b.x>Math.max(actor.x,from)+12||Math.abs(b.y-actor.y)>20)return null;
+    state.boxes.pop();
+    let badge=kinds[b.cell].badge,message;
+    if(b.cell===0){actor.agility=(actor.agility||0)+1;message='Ловкость · +1 шаг и выше шанс уворота'}
+    else if(b.cell===1){const before=actor.hp;actor.hp=Math.min(maxHp,before+25);badge='+'+(actor.hp-before);message=badge+' здоровья'}
+    else{actor.doubleAttack=true;message='Следующий бросок ×2'}
+    actor.boostBadge=badge;actor.boostColor=kinds[b.cell].color;return {cell:b.cell,message};
+  }
+  function target(state,actor,moves,maxHp){
+    const b=state.boxes[0];
+    if(!b?.atRest||!moves||(b.cell===2&&actor.doubleAttack)||(b.cell===1&&actor.hp>=maxHp))return null;
+    return Math.abs(b.x-actor.x)<=moves*Arena.stride+11?b:null;
+  }
+  function frameOf(p){
+    return p.cell<3?{sx:1+.22*p.squash,sy:1-.24*p.squash,shear:0}:
+      {sx:1+p.compression*.4,sy:1-p.compression,shear:p.shear};
+  }
+  function draw(ctx,state){
+    for(const group of [state.trees,state.boxes])for(const p of group){
+      const size=p.size,{sx,sy,shear}=frameOf(p);
+      ctx.save();ctx.translate(p.x,p.y);ctx.transform(sx,0,-shear,sy,0,0);
+      ctx.drawImage(atlas,p.cell%3*160,Math.floor(p.cell/3)*160,160,160,-size/2,-size*.96,size,size);ctx.restore();
+    }
+  }
+  function overlaps(p,x,y){
+    const size=p.size;
+    if(Math.abs(x-p.x)>size*.93+5||y<p.y-size*1.04-5||y>p.y+4)return false;
+    const {sx,sy,shear}=frameOf(p),localY=(y-p.y)/sy;
+    const u=((x-p.x+shear*localY)/sx/size+.5)*160,v=(localY/size+.96)*160;
+    const rad=4*160/size,ox=(p.cell%3)*160,oy=Math.floor(p.cell/3)*160;
+    for(const [dx,dy] of [[0,0],[rad,0],[-rad,0],[0,rad],[0,-rad]]){
+      const ix=Math.floor(u+dx),iy=Math.floor(v+dy);
+      if(ix<0||ix>=160||iy<0||iy>=157)continue;
+      if(iy>147&&Math.abs(ix-80)>(p.cell<3?52:17))continue;
+      if(coverage[((oy+iy)*480+ox+ix)*4+3]>105)return true;
+    }
+    return false;
+  }
+  function sample(state,b){
+    const box=state.boxes[0];
+    if(box&&overlaps(box,b.x,b.y)){b.prop=box;return 'box'}
+    for(const tree of state.trees){
+      if(tree===b.lastTree){
+        if(!overlaps(tree,b.x,b.y))b.clearance=(b.clearance||0)+1;else b.clearance=0;
+        if(b.clearance<8)continue;
+        b.lastTree=null;
       }
-      state.next=spawned?8+Math.random()*4:2;
+      if(overlaps(tree,b.x,b.y)){b.prop=tree;return 'tree'}
     }
-    for(const box of state.boxes){
-      const floor=Arena.ground(mask,box.x);
-      box.squash=Math.max(0,box.squash-3.7*dt);
-      if(box.atRest&&Math.abs(box.y-floor)<.1)continue;
-      box.atRest=false;
-      box.y+=box.vy*dt+260*dt*dt;box.vy+=520*dt;
-      if(box.y<floor)continue;
-      box.y=floor;box.bounces++;box.squash=Math.min(1,box.vy/340);
-      box.vy=-Math.abs(box.vy)*.38;
-      if(-box.vy<24){box.vy=0;box.atRest=true}
-    }
+    return '';
   }
-  function pickup(state,actor,from){
-    if(actor.x===from||actor.doubleAttack)return false;
-    const left=Math.min(from,actor.x)-10,right=Math.max(from,actor.x)+10;
-    const i=state.boxes.findIndex(b=>b.atRest&&b.x>=left&&b.x<=right&&Math.abs(b.y-actor.y)<20);
-    if(i<0)return false;
-    state.boxes.splice(i,1);actor.doubleAttack=true;return true;
-  }
-  function target(state,actor,moves){
-    if(actor.doubleAttack||moves<=0)return null;
-    return state.boxes.filter(b=>b.atRest&&Math.abs(b.x-actor.x)<=moves*Arena.stride+9)
-      .sort((a,b)=>Math.abs(a.x-actor.x)-Math.abs(b.x-actor.x))[0]||null;
-  }
-  function draw(ctx,boxes){
-    for(const b of boxes){
-      ctx.save();ctx.translate(b.x,b.y);ctx.scale(1+.22*b.squash,1-.24*b.squash);
-      if(!b.atRest)ctx.rotate(Math.sin(b.y*.038)*Math.min(.10,Math.abs(b.vy)*.001));
-      const ribbon='#ffcf65';
-      ctx.lineWidth=1.6;ctx.strokeStyle='#513343';ctx.lineJoin='round';
-      ctx.fillStyle=b.side?'#765282':'#d95d58';
-      ctx.beginPath();ctx.roundRect(-12,-19,24,19,2);ctx.fill();ctx.stroke();
-      ctx.fillStyle=b.side?'#9868a8':'#ef7b66';ctx.fillRect(-13,-21,26,5);ctx.strokeRect(-13,-21,26,5);
-      ctx.fillStyle=ribbon;ctx.fillRect(-2.2,-21,4.4,20);ctx.strokeStyle=ribbon;ctx.lineWidth=2.7;
-      ctx.beginPath();ctx.moveTo(0,-21);ctx.bezierCurveTo(-15,-22,-9,-35,0,-22);ctx.bezierCurveTo(9,-35,15,-22,0,-21);ctx.stroke();
-      ctx.restore();
-    }
+  function rebound(b,random=Math.random){
+    const tree=b.prop,speed=Math.max(105,Math.hypot(b.vx,b.vy)*(.83+.12*random()));
+    const out=Math.atan2(-b.vy,-b.vx)+(random()-.5)*Math.PI*.89;
+    const push=Math.sign(b.vx)||Math.sign(tree.x-b.x)||1;
+    tree.bendSpeed=Arena.clamp(tree.bendSpeed+push*4.2,-5.2,5.2);tree.impactAge=0;
+    b.vx=Math.cos(out)*speed;b.vy=Math.sin(out)*speed;b.dir=Math.sign(b.vx)||push;
+    b.lastTree=tree;b.clearance=0;b.pause=.095;b.prop=null;b.hitCry=false;b.checkedDodge=false;b.dodged=false;
   }
   function aura(ctx,actor,age){
     if(age<0||age>1.05)return;
     const t=age/1.05;
-    ctx.save();ctx.globalAlpha=1-t;ctx.fillStyle='#ffde71';ctx.strokeStyle='#784a22';ctx.lineWidth=1;
+    ctx.save();ctx.globalAlpha=1-t;ctx.fillStyle=actor.boostColor||'#ffde71';ctx.strokeStyle='#784a22';ctx.lineWidth=1;
     for(let i=0;i<8;i++){
       const angle=Math.PI*2*i/8,x=actor.x+Math.cos(angle)*(19+21*t),y=actor.y-48+Math.sin(angle)*(30+20*t)-t*18;
       ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+2,y);ctx.lineTo(x,y+4);ctx.lineTo(x-2,y);ctx.closePath();ctx.fill();ctx.stroke();
     }
-    ctx.font='900 16px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeText('×2',actor.x,actor.y-108-15*t);ctx.fillText('×2',actor.x,actor.y-108-15*t);ctx.restore();
+    ctx.font='900 16px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeText(actor.boostBadge||'×2',actor.x,actor.y-108-15*t);ctx.fillText(actor.boostBadge||'×2',actor.x,actor.y-108-15*t);ctx.restore();
   }
-  return {field,tick,pickup,target,draw,aura};
+  return {kinds,load,field,plant,tick,pickup,target,draw,sample,rebound,aura};
 })();

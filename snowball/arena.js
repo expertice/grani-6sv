@@ -98,14 +98,23 @@ const Arena = (() => {
       [62,307,286,42,6,'sparrow'],[653,898,258,54,7,'sparrow'],
       [56,904,157,86,8,'crow'],[42,918,80,138,9,'gull']
     ];
-    return lanes.map(([left,right,altitude,speed,amplitude,species],i)=>{
-      const start=i<2?(.26+.42*random()):random();
-      const f={left,right,altitude,speed,amplitude,species,r:SnowBirds.types[species].r,state:'flying',age:0,fear:0,facing:1,roll:0,
-        offset:(start+(random()<.5?0:1))*(right-left),
-        phase:random()*Math.PI*2,wave:185+random()*75,pitch:0};
-      for(let x=left;x<=right;x++)f.altitude=Math.min(f.altitude,ground(mask,x)-f.r-amplitude-5);
-      Object.assign(f,flyPosition(f,0));f.facing=Math.sign(f.vx)||1;return f;
-    });
+    return lanes.map((lane,i)=>laneBird(mask,lane,i<2?.26+.42*random():random(),random));
+  }
+  function laneBird(mask,lane,start,random){
+    const [left,right,height,speed,amplitude,species]=lane;
+    const f={left,right,altitude:height,speed,amplitude,species,r:SnowBirds.types[species].r,state:'flying',age:0,fear:0,facing:1,roll:0,
+      offset:(start+(random()<.5?0:1))*(right-left),phase:random()*Math.PI*2,wave:185+random()*75,pitch:0};
+    for(let x=Math.floor(left);x<=right;x++)f.altitude=Math.min(f.altitude,ground(mask,x)-f.r-amplitude-5);
+    Object.assign(f,flyPosition(f,0));f.facing=Math.sign(f.vx)||1;return f;
+  }
+  function birdFromBox(mask,box,species,random=Math.random){
+    const startX=box.x,dir=startX<width*.3?1:startX>width*.7?-1:random()<.5?-1:1;
+    const anchor=clamp(startX+dir*(95+random()*55),130,width-130);
+    const [alt,speed,amplitude]=species==='gull'?[80,138,9]:species==='crow'?[157,86,8]:[291,48,6];
+    const f=laneBird(mask,[anchor-118,anchor+118,alt,speed,amplitude,species],.5,random);
+    f.x=startX;f.y=box.y-21;f.facing=dir;f.pitch=-.8;f.state='returning';
+    f.route=flightRoute(mask,f,{x:anchor,y:f.altitude+amplitude*Math.sin(anchor*2*Math.PI/f.wave+f.phase)},true);
+    return f;
   }
   function flyPosition(f,time){
     // Round each reversal over a short distance, preserving cruise speed between the turns.
@@ -223,10 +232,12 @@ const Arena = (() => {
     }
     return actorAlarm;
   }
-  function advance(mask,b,op,dt,flyers=null,startTime=0){
+  function advance(mask,b,op,dt,flyers=null,startTime=0,props=null){
+    if(b.pause>0){const held=Math.min(b.pause,dt);b.pause-=held;dt-=held;startTime+=held;if(!dt)return ''}
     const count=Math.ceil(dt*Math.max(Math.abs(b.vx),Math.abs(b.vy),100)/2);
     for(let i=0;i<count;i++){
       const d=dt/count;b.x+=b.vx*d;b.y+=b.vy*d+gravity*d*d/2;b.vy+=gravity*d;
+      if(props){const event=props(b);if(event)return event}
       if(flyers){
         const time=startTime+(i+1)*d;
         for(const f of flyers){
@@ -247,9 +258,9 @@ const Arena = (() => {
     }return '';
   }
   // Probe the same moving silhouettes, snow mask and player capsule as the live shot.
-  function upcomingContact(mask,ball,target,flyers,time){
+  function upcomingContact(mask,ball,target,flyers,time,props=null){
     const probe={...ball};
-    const kind=advance(mask,probe,target,.18,flyers,time);
+    const kind=advance(mask,probe,target,.18,flyers,time,props);
     if(kind!=='hit'&&kind!=='flyer')return null;
     return {kind,x:probe.x,lead:probe.hitTime-time,species:probe.flyer?.species};
   }
@@ -258,13 +269,13 @@ const Arena = (() => {
     normal:{angleStep:4,powerStep:3,scatterAngle:8,scatterPower:10,noise:9,walkChance:.54,maxWalk:3},
     hard:{angleStep:3,powerStep:2,scatterAngle:2,scatterPower:3,noise:2,walkChance:.65,maxWalk:3}
   };
-  function aimBot(mask,actor,other,random=Math.random,level='normal'){
+  function aimBot(mask,actor,other,random=Math.random,level='normal',props=null){
     const cfg=botLevels[level]||botLevels.normal;
     let best={angle:42,power:74},bestCost=Infinity;
     for(let a=22;a<=70;a+=cfg.angleStep){for(let p=30;p<=100;p+=cfg.powerStep){
       const b=shot(actor,other,a,p);let nearest=Infinity,event='';
       for(let k=0;k<200&&!event;k++){
-        event=advance(mask,b,other,.025);
+        event=advance(mask,b,other,.025,null,0,props);
         nearest=Math.min(nearest,Math.hypot(b.x-other.x,(b.y-other.y+52)*1.25));
       }
       const cost=(event==='hit'?-80:0)+nearest+.04*Math.abs(a-42)+random()*cfg.noise;
@@ -272,7 +283,7 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,100)};
   }
-  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
+  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,birdFromBox,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();
 
 // Keep published match links opening the current court. The bird gallery and the current
