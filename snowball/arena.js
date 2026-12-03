@@ -3,7 +3,7 @@ const Arena = (() => {
   const width=960, height=540, floor=519, gravity=590;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const actorMargin=45, spacing=72, stride=24;
-  function generate(random=Math.random,stage=12) {
+  function generate(random=Math.random,stage=12,relief=1) {
     const mask=new Uint8Array(width*height);
     const ridge={x:width*(.475+.05*random()),top:201+18*random(),spread:69+22*random()};
     const shoulders=[.35,.65].map(at=>({x:(at+(random()-.5)*.05)*width,h:32+random()*43,w:40+random()*34}));
@@ -12,7 +12,8 @@ const Arena = (() => {
       const base=441+8*Math.sin(x/118+phase)+4*Math.cos(x/49-phase);
       let surface=base-(base-ridge.top)*Math.exp(-((x-ridge.x)**2)/(2*ridge.spread**2));
       for(const hill of shoulders)surface-=hill.h*Math.exp(-((x-hill.x)**2)/(2*hill.w**2));
-      surface=441+(surface-441)*(stage===1?0:stage===2?.32:Math.min(1,.48+.065*(stage-3)));
+      const heightFactor=stage===1?.19:stage===2?.32:Math.min(1,.48+.065*(stage-3));
+      surface=441+(surface-441)*Math.min(1.35,heightFactor*relief);
       for(let y=Math.round(surface);y<height;y++)mask[y*width+x]=1;
     }
     return mask;

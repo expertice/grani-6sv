@@ -41,7 +41,7 @@ const Club=(()=>{
   function exhibit(prefix,id){const item=FieldKit.items[id];get(prefix+'Art').replaceChildren(illustration(id));get(prefix+'Title').textContent=item.name;get(prefix+'Note').textContent=item.note}
   function discover(id){if(!Object.hasOwn(FieldKit.items,id)||data.seen.includes(id)||queue.includes(id)||current===id)return;queue.push(id);pump()}
   function pump(){
-    if(current||!queue.length||get('gallery').open||get('roster').open||get('venue').open)return;
+    if(current||!queue.length||get('briefing').open||get('gallery').open||get('roster').open||get('venue').open)return;
     current=queue.shift();onPause?.();exhibit('discovery',current);get('discovery').showModal();get('readInfo').focus();
   }
   function accept(){if(!current)return;data.seen.push(current);save();current=null;get('discovery').close();pump()}
@@ -146,6 +146,7 @@ const Club=(()=>{
       heroIndex=ids.indexOf(bot?botHero():data.hero);
       get('rosterTitle').textContent=bot?'Герой бота':'Выбрать героя';
       get('autoBot').hidden=!bot;
+      get('rosterDifficulty').closest('label').hidden=!bot;
       get('autoBot').setAttribute('aria-pressed',String(data.botHero===null));
       roster();get('roster').showModal();
     }
@@ -170,7 +171,7 @@ const Club=(()=>{
     get('autoBot').onclick=()=>pick(null);
     get('pickHero').onclick=()=>pick(ids[heroIndex]);
   }
-  const paused=()=>['venue','result','gallery','roster','discovery'].some(id=>get(id).open);
+  const paused=()=>['venue','briefing','result','gallery','roster','discovery'].some(id=>get(id).open);
   const full=get('full'),root=document.documentElement;
   function syncFull(){const is=Boolean(document.fullscreenElement||document.webkitFullscreenElement||root.classList.contains('court-immersive'));full.setAttribute('aria-pressed',String(is));full.title=is?'Свернуть экран':'На весь экран';full.setAttribute('aria-label',full.title)}
   full.onclick=async()=>{try{

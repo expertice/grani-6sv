@@ -49,7 +49,9 @@ for ($i = 0; $i -lt $inputs.Count; $i++) {
     $at = [Math]::Min(4, $duration * 0.21).ToString('0.###', [Globalization.CultureInfo]::InvariantCulture)
     Invoke-Checked ffmpeg @('-hide_banner','-loglevel','error','-y','-ss',$at,'-i',$movie,'-frames:v','1','-vf','scale=640:640:force_original_aspect_ratio=decrease','-q:v','4',$poster)
     if (-not (Test-Path -LiteralPath $poster -PathType Leaf)) { throw "Could not extract the poster for $source" }
-    $entries += [ordered]@{title=$previous[$i].title;poster="media/$id.jpg";src="media/$id.mp4"}
+    $previous[$i].poster = "media/$id.jpg"
+    $previous[$i].src = "media/$id.mp4"
+    $entries += $previous[$i]
 }
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $catalog = 'window.schoolStories = ' + (ConvertTo-Json -InputObject $entries -Depth 3) + ';'

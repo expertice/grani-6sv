@@ -132,3 +132,12 @@ html.court-immersive,html.court-immersive body{height:100dvh;overflow:hidden}.co
   .level-picker{display:flex;justify-content:center;align-items:center;padding:3px 0 8px}
   .level-knob{width:53px;flex:none}
 }
+
+#briefing{max-block-size:calc(100dvh - 16px);overflow:auto}
+.briefing-rules{text-align:left}.briefing-rules p,.briefing-rules dl{margin:0}.briefing-rules p{font-weight:700}
+.briefing-rules dt{color:#184936;font-weight:800;margin-top:.85em}
+.briefing-rules dd{margin:.16em 0;line-height:1.35}
+.course-note{margin:6px 0 12px;color:#29452e;line-height:1.3;text-align:center;font-size:.95em}
+.roster-level[hidden]{display:none}
+
+#briefing .flag-head{justify-content:flex-start}.briefing-rules{display:block;padding:12px 15px}.briefing-rules dd:last-child{margin-bottom:0}

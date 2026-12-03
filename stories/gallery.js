@@ -4,7 +4,19 @@
   const items = window.schoolStories || [];
   const rack = get('rack'), film = get('film'), watch = get('watch'), notice = get('notice');
   const wrap = index => (index + items.length) % items.length;
+  const drawer = get('storyDrawer'), pull = get('openDrawer');
   let active = 0;
+  pull.onclick = () => {
+    film.pause();
+    const item = items[active];
+    get('drawerTitle').textContent = item.title;
+    get('drawerText').textContent = item.description;
+    get('drawerPosition').textContent = 'История ' + (active + 1) + ' из ' + items.length;
+    drawer.showModal();
+  };
+  get('closeDrawer').onclick = () => drawer.close();
+  drawer.addEventListener('click', e => { if (e.target === drawer) drawer.close(); });
+  drawer.addEventListener('close', () => pull.focus({preventScroll:true}));
   function message(value) {
     notice.textContent = value;
     notice.hidden = !value;
@@ -25,6 +37,8 @@
     const item = items[active];
     get('poster').src = item.poster;
     get('storyTitle').textContent = item.title;
+    pull.hidden = !item.description;
+    pull.setAttribute('aria-label', 'Открыть ящик с подсказкой к истории «' + item.title + '»');
     get('position').textContent = (active + 1) + ' / ' + items.length;
     watch.hidden = !item.src;
     watch.setAttribute('aria-label', 'Смотреть: ' + item.title);
@@ -77,7 +91,7 @@
   get('prev').onclick = () => select(active - 1);
   get('next').onclick = () => select(active + 1);
   document.addEventListener('keydown', e => {
-    if (e.target === film || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (drawer.open || e.target === film || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault(); select(active + (e.key === 'ArrowLeft' ? -1 : 1), rack.contains(document.activeElement));
     }

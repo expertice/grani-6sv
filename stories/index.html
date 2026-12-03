@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#302019"><title>Истории · Ёлка пятёрок</title>
-  <link rel="stylesheet" href="../festival/festival.css?v=winter1">
-  <script defer src="catalog.js?v=winter1"></script><script defer src="gallery.js?v=winter1"></script>
+  <link rel="stylesheet" href="../festival/festival.css?v=tree2">
+  <script defer src="catalog.js?v=tree2"></script><script defer src="gallery.js?v=tree2"></script>
 </head>
 <body class="stories-page">
   <main class="cabinet">
@@ -19,6 +19,13 @@
       </div>
       <div class="caption"><button id="prev" type="button" aria-label="Предыдущая история">‹</button><div aria-live="polite" aria-atomic="true"><h2 id="storyTitle"></h2><span id="position"></span></div><button id="next" type="button" aria-label="Следующая история">›</button></div>
     </div>
+    <button id="openDrawer" class="drawer-pull" type="button" aria-haspopup="dialog" aria-controls="storyDrawer" hidden><span><b>Нажми на ящик<small>для подсказки</small></b> <i aria-hidden="true">→</i></span></button>
+    <dialog id="storyDrawer" class="story-drawer" aria-labelledby="drawerTitle" aria-describedby="drawerText">
+      <article><button class="drawer-close" id="closeDrawer" type="button" aria-label="Закрыть подсказку" autofocus>×</button>
+        <p class="drawer-kicker" id="drawerPosition"></p><h2 id="drawerTitle"></h2><p id="drawerText"></p>
+        <a class="contest-link" href="https://disk.360.yandex.ru/i/66mH-xazYltCMw" target="_blank" rel="noopener">Афиша конкурса ↗</a>
+      </article>
+    </dialog>
     <noscript>Для просмотра историй включите JavaScript.</noscript>
   </main>
 </body>

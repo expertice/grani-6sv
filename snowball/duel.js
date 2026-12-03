@@ -30,26 +30,42 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
   const rosterDifficulty=get('rosterDifficulty');
   const knob=get('levelKnob'),levelKeys=Object.keys(levels);
   const levelStops=Array.from(venue.querySelectorAll('[data-setting]'));
+  const terrainLevels={
+    easy:{label:'Лёгкая', relief:.6, offset:-2, note:'Низкие сугробы. Птицы и помехи появляются позже.'},
+    normal:{label:'Обычная', relief:1, offset:0, note:'Сугробы растут постепенно. Новые помехи открываются по ходу серии.'},
+    hard:{label:'Сложная', relief:1.35, offset:2, note:'Высокие сугробы. После первого уровня птицы и помехи появятся раньше.'}
+  };
+  let course='normal', draftCourse=course, fieldStage=1;
+  try {
+    const saved=localStorage.getItem('snow226-course-v1');
+    if(Object.hasOwn(terrainLevels,saved))course=draftCourse=saved;
+  } catch {}
+  rosterDifficulty.value=difficulty;
+  rosterDifficulty.onchange=()=>{
+    difficulty=rosterDifficulty.value;
+    try{localStorage.setItem('snow226-bot-level-v1',difficulty)}catch{}
+  };
+  function untouchedRound(){
+    return ready&&mode==='aim'&&turnNumber===1&&!turn&&moves===strideCount(players[0])&&!gifts.boxes.length;
+  }
   function showDifficulty(){
-    rosterDifficulty.value=difficulty;
-    const index=levelKeys.indexOf(difficulty),label=rosterDifficulty.selectedOptions[0].textContent;
+    const index=levelKeys.indexOf(draftCourse),profile=terrainLevels[draftCourse];
     knob.style.setProperty('--angle',((index-1)*65)+'deg');
     knob.setAttribute('aria-valuenow',String(index+1));
-    knob.setAttribute('aria-valuetext',label);
-    get('openVenue').title='Сложность бота: '+label;
-    get('openVenue').setAttribute('aria-label','Выбрать уровень сложности. Сейчас: '+label);
-    for(const button of levelStops)button.setAttribute('aria-pressed',String(button.dataset.setting===difficulty));
+    knob.setAttribute('aria-valuetext',profile.label);
+    get('courseNote').textContent=profile.note+(!ready||untouchedRound()?'':' Выбор вступит в силу со следующего раунда.');
+    const summary='Сложность уровня: '+terrainLevels[course].label;
+    get('openVenue').title=summary;
+    get('openVenue').setAttribute('aria-label',summary);
+    for(const button of levelStops)button.setAttribute('aria-pressed',String(button.dataset.setting===draftCourse));
   }
   function changeDifficulty(value){
-    if(!Object.hasOwn(levels,value))return;
-    if(difficulty===value)return;
-    difficulty=value;
+    if(!Object.hasOwn(terrainLevels,value))return;
+    draftCourse=value;
     showDifficulty();
-    try{localStorage.setItem('snow226-bot-level-v1',value)}catch{}
   }
-  rosterDifficulty.onchange=()=>changeDifficulty(rosterDifficulty.value);
   for(const button of levelStops)button.onclick=()=>changeDifficulty(button.dataset.setting);
-  function nudgeLevel(delta){changeDifficulty(levelKeys[Math.max(0,Math.min(2,levelKeys.indexOf(difficulty)+delta))])}
+  function nudgeLevel(delta){changeDifficulty(levelKeys[Math.max(0,Math.min(2,levelKeys.indexOf(draftCourse)+delta))])}
   knob.addEventListener('keydown',e=>{
     if(!['ArrowLeft','ArrowDown','ArrowUp','ArrowRight','Home','End'].includes(e.key))return;
     e.preventDefault();
@@ -200,19 +216,30 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     snowCtx.putImageData(im,0,0);
     mapGround=[];for(let x=0;x<=W;x+=6)mapGround.push({x,y:Arena.ground(mask,x)});mapKey='';
   }
-  function startRound(deferHelp=false){
-    if(!ready)return;gifts=SnowGifts.field();actionCam=null;MouthSounds.stop();clearGesture(false);walking=null;botSteps=null;turnNumber=0;defeated=null;noticeUntil=0;get('birdNews').hidden=true;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;activeShot=null;round++;
-    stage=Club.data.stage;seedPlace=get('place').value;mask=Arena.generate(Math.random,stage);paintSnow();flightTime=0;
-    flyers=stage<5?[]:Arena.makeFlyers(mask).filter((f,i)=>i===0||(i===2&&stage>=6)||(i===3&&stage>=7)||(i===1&&stage>=10));
-    players=[Club.data.hero,Club.botHero()].map((n,i)=>{const x=i?798:160;return {id:n,hp:stats[n].health,x,y:Arena.ground(mask,x),launch:DuelActors.launch(n),skip:0}});
-    players[0].prize=Club.data.prize;players[1].prize=botPrize;botPrize=null;
-    if(stage>=4)SnowGifts.plant(gifts,players,mask,Math.random,Math.min(3,stage-3));
-    fieldItems=FieldKit.place(stage,mask,gifts.trees);
-    if(get('result').open)get('result').close();lastAim=[38,76];beginTurn(0);follow(1,true);
-    if(deferHelp)return;
+  function buildField(){
+    const profile=terrainLevels[course];
+    fieldStage=stage===1?1:Math.max(1,stage+profile.offset);
+    mask=Arena.generate(Math.random,stage,profile.relief);
+    seedPlace=get('place').value;paintSnow();flightTime=0;
+    for(const actor of players)actor.y=Arena.ground(mask,actor.x);
+    flyers=fieldStage<5?[]:Arena.makeFlyers(mask).filter((f,i)=>i===0||(i===2&&fieldStage>=6)||(i===3&&fieldStage>=7)||(i===1&&fieldStage>=10));
+    gifts=SnowGifts.field();
+    if(fieldStage>=4)SnowGifts.plant(gifts,players,mask,Math.random,Math.min(3,fieldStage-3));
+    fieldItems=FieldKit.place(fieldStage,mask,gifts.trees);
+  }
+  function introduceField(){
     for(const p of gifts.trees)Club.discover('tree'+(p.cell-3));
     for(const b of flyers)Club.discover(b.species);
     for(const p of fieldItems)Club.discover(p.id);
+  }
+  function startRound(deferHelp=false){
+    if(!ready)return;actionCam=null;MouthSounds.stop();clearGesture(false);walking=null;botSteps=null;turnNumber=0;defeated=null;noticeUntil=0;get('birdNews').hidden=true;evade=null;hoverAim=false;focus=null;ghosts=[[],[]];track=[];ball=null;trail=[];particles=[];winner=null;activeShot=null;round++;
+    stage=Club.data.stage;
+    players=[Club.data.hero,Club.botHero()].map((n,i)=>({id:n,hp:stats[n].health,x:i?798:160,launch:DuelActors.launch(n),skip:0}));
+    players[0].prize=Club.data.prize;players[1].prize=botPrize;botPrize=null;
+    buildField();
+    if(get('result').open)get('result').close();lastAim=[38,76];beginTurn(0);follow(1,true);
+    if(!deferHelp)introduceField();
   }
   function beginTurn(index){
     if(!(drag?.kind==='pan'&&drag.active)&&!pinch){clearGesture(false);setCamera('play')}
@@ -294,7 +321,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
       const box=b.prop,kind=SnowGifts.kinds[box.cell];
       gifts.boxes.pop();
       SnowFx.emit(particles,b.x,b.y,'snow',b.power,b.dir);playAt('snow',box.x);
-      if(stage>=5){const f=Arena.birdFromBox(mask,box,kind.bird);flyers.push(f);Club.discover(f.species);setStatus('Из коробки вылетает '+SnowBirds.types[f.species].label.toLowerCase()+'!')}
+      if(fieldStage>=5){const f=Arena.birdFromBox(mask,box,kind.bird);flyers.push(f);Club.discover(f.species);setStatus('Из коробки вылетает '+SnowBirds.types[f.species].label.toLowerCase()+'!')}
       else setStatus('Подарок рассыпался');
     }else if(kind==='kit'){
       setStatus(FieldKit.collide(b,players[b.owner]));SnowFx.emit(particles,b.x,b.y,'snow',b.power,b.dir);playAt('snow',b.x);
@@ -419,7 +446,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     clock+=dt;elapsed+=dt;
     if(mode==='won')return;
     if(mode!=='ending'){
-      if(stage>=3){
+      if(fieldStage>=3){
         const oldBox=gifts.boxes[0];SnowGifts.tick(gifts,dt,players,mask);
         if(!oldBox&&gifts.boxes[0])Club.discover(FieldKit.boxes[gifts.boxes[0].cell]);
       }
@@ -921,8 +948,16 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     fold.setAttribute('aria-expanded',String(!toolButtons.hidden));
     fold.setAttribute('aria-label',fold.title=toolButtons.hidden?'Развернуть кнопки':'Свернуть кнопки');
   };
-  get('openVenue').onclick=()=>{if(ready&&!Club.paused()){clearGesture(true);venue.showModal()}};
-  get('venueClose').onclick=get('resume').onclick=()=>venue.close();
+  get('openVenue').onclick=()=>{if(ready&&!Club.paused()){clearGesture(true);draftCourse=course;showDifficulty();venue.showModal()}};
+  get('venueClose').onclick=()=>venue.close();
+  get('resume').onclick=()=>{
+    const changed=course!==draftCourse, rebuild=changed&&untouchedRound();
+    course=draftCourse;
+    try{localStorage.setItem('snow226-course-v1',course)}catch{}
+    showDifficulty();
+    if(rebuild){buildField();follow(1,true);render();introduceField()}
+    venue.close();
+  };
   get('fine').onclick=()=>{
     if(mode!=='aim'||turn)return;
     if(!get('adjust').hidden){closeAim();return}
@@ -934,6 +969,13 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
   });
   get('angle').oninput=get('power').oninput=()=>{if(mode==='aim')setCamera('play');showInputs()};
+  const briefing=get('briefing');
+  get('enterGame').onclick=()=>briefing.close();
+  briefing.addEventListener('close',()=>{
+    if(!ready)return;
+    if(Club.data.awaiting)rewardChoice();else Club.pump();
+  });
+  briefing.showModal();
   sizeCamera();new ResizeObserver(sizeCamera).observe(canvas);
   async function loadDuel(){
     // The existing edition of the game owns the art. Read its data element without running its scripts.
@@ -946,7 +988,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     await Promise.all([DuelActors.load(images),FieldKit.load(),SnowGifts.load(),SnowBirds.load('bird-atlas.png?v=flock1'),
       ...(window.snowClubExtras||[]).map(async id=>{[images[id+'-hero'],images[id+'-portrait']]=await Promise.all(['hero-','portrait-'].map(prefix=>DuelActors.loadImage(prefix+id+'.png')))})]);
     Club.install(()=>{wins.fill(0);round=0;startRound()},()=>clearGesture(true));
-    ready=true;startRound(Club.data.awaiting);if(Club.data.awaiting)rewardChoice();requestAnimationFrame(frame);
+    ready=true;startRound(Club.data.awaiting);if(Club.data.awaiting&&!briefing.open)rewardChoice();requestAnimationFrame(frame);
   }
   loadDuel().catch(error=>{console.error(error);setStatus('Не удалось загрузить рисунки дуэли. Обновите страницу.');});
 })();
