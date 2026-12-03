@@ -35,18 +35,26 @@ const MouthSounds=(()=>{
     }
   }
   function bind(input){
-    input.checked=enabled;
-    input.onchange=()=>{
-      enabled=input.checked;try{localStorage.setItem('snow226-sound',enabled?'on':'off')}catch{}
+    const button=input.tagName==='BUTTON';
+    function sync(){
+      if(button){
+        input.setAttribute('aria-pressed',String(enabled));
+        input.title=enabled?'Выключить звук':'Включить звук';
+      }else input.checked=enabled;
+    }
+    function toggle(){
+      enabled=button?!enabled:input.checked;sync();try{localStorage.setItem('snow226-sound',enabled?'on':'off')}catch{}
       if(enabled){unlock();play('release')}else stop();
     };
+    if(button)input.onclick=toggle;else input.onchange=toggle;
+    sync();
     if(enabled)bytes=files.map(read);
     for(const name of ['pointerup','touchend','click','keydown'])document.addEventListener(name,unlock,{capture:true,passive:true});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
     window.addEventListener('pageshow',()=>{
-      try{enabled=localStorage.getItem('snow226-sound')!=='off';input.checked=enabled;if(!enabled)stop()}catch{}
+      try{enabled=localStorage.getItem('snow226-sound')!=='off';sync();if(!enabled)stop()}catch{}
     });
-    window.addEventListener('storage',e=>{if(e.key==='snow226-sound'){enabled=e.newValue!=='off';input.checked=enabled;if(!enabled)stop()}});
+    window.addEventListener('storage',e=>{if(e.key==='snow226-sound'){enabled=e.newValue!=='off';sync();if(!enabled)stop()}});
   }
   function one(buffer,when,offset,duration,rate,volume,pan){
     const source=context.createBufferSource(),gain=context.createGain();

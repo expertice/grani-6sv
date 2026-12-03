@@ -37,24 +37,24 @@ const DuelActors = (() => {
     const cut=cut09Rig(rigPixels(images['09-2']),{'5':rigPixels(images['09-5']),'7':rigPixels(images['09-7'])});
     const boyRegions={};for(const [path,part] of Object.entries(cut))boyRegions[path]={image:rigCanvas(part),x:0,y:0,w:part.w,h:part.h};
     for(const region of Object.values(regions))region.image=atlas;
-    const alternate=(base,head,paths,factors)=>{
-      const parts={...base,'rig/head':{image:head,x:0,y:0,w:head.width,h:head.height}};
-      for(const path of paths){
-        const src=base[path],canvas=document.createElement('canvas');canvas.width=src.w;canvas.height=src.h;
-        const c=canvas.getContext('2d');c.drawImage(src.image,src.x,src.y,src.w,src.h,0,0,src.w,src.h);
-        const pixels=c.getImageData(0,0,src.w,src.h);
-        for(let i=0;i<pixels.data.length;i+=4)for(let ch=0;ch<3;ch++)pixels.data[i+ch]*=factors[ch];
-        c.putImageData(pixels,0,0);parts[path]={...src,image:canvas,x:0,y:0};
+    function region(image){return {image,x:0,y:0,w:image.width,h:image.height}}
+    function chestnutHair(src){
+      const canvas=document.createElement('canvas');canvas.width=src.w;canvas.height=src.h;
+      const c=canvas.getContext('2d');c.drawImage(src.image,src.x,src.y,src.w,src.h,0,0,src.w,src.h);
+      const pixels=c.getImageData(0,0,src.w,src.h);
+      for(let i=0;i<pixels.data.length;i+=4){
+        pixels.data[i]*=.98;pixels.data[i+1]*=.90;pixels.data[i+2]*=.83;
       }
-      return parts;
-    };
-    const roster=[['09',boy,boyRegions],['02',girl,regions]];
-    for(const id of window.snowClubExtras||[]){
-      const head=await loadImage('profile-'+id+'.png'),female=id==='14';
-      const parts=female?alternate(regions,head,['rig/hair','rig/prone_head'],[.64,.52,.47]):
-        alternate(boyRegions,head,['rig/prone_head'],[1.13,1.13,1.07]);
-      roster.push([id,female?girl:boy,parts]);
+      c.putImageData(pixels,0,0);return region(canvas);
     }
+    const roster=[['09',boy,boyRegions],['02',girl,regions]];
+    const extras=await Promise.all((window.snowClubExtras||[]).map(async id=>{
+      const [head,prone]=await Promise.all([loadImage('profile-'+id+'.png?v=illustrated'),loadImage('art/prone-'+id+'.png')]);
+      const female=id==='14',parts={...(female?regions:boyRegions),'rig/head':region(head),'rig/prone_head':region(prone)};
+      if(female)parts['rig/hair']=chestnutHair(regions['rig/hair']);
+      return [id,female?girl:boy,parts];
+    }));
+    roster.push(...extras);
     for(const [id,sk,parts] of roster){
       const launch={};
       for(const clip of ['throw','throw_strong']){
@@ -74,6 +74,33 @@ const DuelActors = (() => {
     const keys=rigs[id].air,f=time*30,i=Math.floor(f),p=f-i;
     return .5*(keys[i]+(keys[i+1]-keys[i])*p)/keys[15];
   }
+  // Iris coordinates in each upright head attachment, before the rig rotates or mirrors it.
+  const eyes={'09':[.78,.53],'02':[.80,.47],'29':[.81,.48],'14':[.81,.45]};
+  function eyeOffset(id,pose){
+    const head=pose.sprites.find(s=>s.path==='rig/head'),[u,v]=eyes[id];
+    const x=(u-.5)*head.w,y=(.5-v)*head.h,c=Math.cos(head.angle),s=Math.sin(head.angle);
+    return {x:(head.x+x*c-y*s-pose.world.root.x)*scale,y:(head.y+x*s+y*c)*scale};
+  }
+  const opacity=new WeakMap();
+  function pixelsFor(r){
+    if(opacity.has(r))return opacity.get(r);
+    const canvas=document.createElement('canvas');canvas.width=r.w;canvas.height=r.h;
+    const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(r.image,r.x,r.y,r.w,r.h,0,0,r.w,r.h);
+    const rgba=c.getImageData(0,0,r.w,r.h).data,alpha=new Uint8Array(r.w*r.h);
+    for(let i=0;i<alpha.length;i++)alpha[i]=rgba[4*i+3];
+    opacity.set(r,alpha);return alpha;
+  }
+  function containsPoint(id,pose,x,y){
+    const art=rigs[id].textures;
+    for(const sprite of pose.sprites){
+      const r=art[sprite.path+':'+sprite.tint];if(!r)continue;
+      const dx=x+pose.world.root.x-sprite.x,dy=y-sprite.y,c=Math.cos(sprite.angle),s=Math.sin(sprite.angle);
+      const u=(dx*c+dy*s)/sprite.w+.5,v=.5-(dy*c-dx*s)/sprite.h;
+      if(u<0||u>=1||v<0||v>=1)continue;
+      if(pixelsFor(r)[Math.floor(v*r.h)*r.w+Math.floor(u*r.w)]>=32)return true;
+    }
+    return false;
+  }
   function paint(ctx,id,p){
     const art=rigs[id].textures;
     for(const s of p.sprites){
@@ -81,5 +108,5 @@ const DuelActors = (() => {
       ctx.drawImage(r.image,r.x,r.y,r.w,r.h,-s.w/2,-s.h/2,s.w,s.h);ctx.restore();
     }
   }
-  return {scale,clips,handOffset,load,loadImage,throwClip,pose,paint,slideClock,launch:id=>rigs[id].launch};
+  return {scale,clips,handOffset,eyeOffset,containsPoint,load,loadImage,throwClip,pose,paint,slideClock,launch:id=>rigs[id].launch};
 })();

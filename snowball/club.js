@@ -12,7 +12,7 @@ const Club=(()=>{
     data.awaiting=saved.awaiting===true&&data.stage>=3&&!data.prize;
   }}catch{}
   function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{}}
-  let assets,onPick,onPause,heroIndex=0,group=2,queue=[],current=null;
+  let onPick,onPause,heroIndex=0,group=2,queue=[],current=null;
   const catalog=cats.map((_,i)=>Object.values(FieldKit.items).filter(item=>item.group===i));
   const positions=[0,0,catalog[2].findIndex(item=>item.id==='net')];
   const atlasCache={};
@@ -36,7 +36,7 @@ const Club=(()=>{
   function exhibit(prefix,id){const item=FieldKit.items[id];get(prefix+'Art').replaceChildren(illustration(id));get(prefix+'Title').textContent=item.name;get(prefix+'Note').textContent=item.note}
   function discover(id){if(!Object.hasOwn(FieldKit.items,id)||data.seen.includes(id)||queue.includes(id)||current===id)return;queue.push(id);pump()}
   function pump(){
-    if(current||!queue.length||get('gallery').open||get('roster').open||get('settings').open)return;
+    if(current||!queue.length||get('gallery').open||get('roster').open||get('venue').open)return;
     current=queue.shift();onPause?.();exhibit('discovery',current);get('discovery').showModal();get('readInfo').focus();
   }
   function accept(){if(!current)return;data.seen.push(current);save();current=null;get('discovery').close();pump()}
@@ -49,7 +49,7 @@ const Club=(()=>{
     blue:'Удваивает урон следующего снежка. С уровня 5 выстрел по коробке выпускает воробья.',
     wet:'Если сбить мишень, мощность следующего броска ограничится 80%.',
     boot:'Если сбить мишень, в следующий ход станет на шаг меньше. Один шаг гарантирован.',
-    hat:'Сбитая мишень прячет мини-карту до следующего броска. Подсказка у снежка остаётся.',
+    hat:'Сбитая мишень скрывает мини-карту вместе с обеими траекториями до следующего броска.',
     wind:'Ветер сносит снежок в ту сторону, куда вытянут рукав.',
     net:'Ловит первый снежок и провисает. Следующие броски проходят сквозь сетку.',
     ring:'Попадите в просвет или перебросьте кольцо. Удар об обод остановит снежок.'
@@ -134,21 +134,21 @@ const Club=(()=>{
       surface.addEventListener('click',e=>{if(suppressClick&&e.detail!==0){suppressClick=false;e.stopImmediatePropagation();e.preventDefault()}},true);
     }
   }
-  function install(images,choose,pause){
-    assets=images;onPick=choose;onPause=pause;get('pickPortrait').src=assets[data.hero+'-hero'].src;
+  function install(choose,pause){
+    onPick=choose;onPause=pause;
     get('openRoster').disabled=get('openGallery').disabled=false;
-    get('openRoster').onclick=()=>{heroIndex=ids.indexOf(data.hero);roster();get('roster').showModal()};
-    get('openGallery').onclick=()=>{showGallery();get('gallery').showModal()};
+    get('openRoster').onclick=()=>{onPause();heroIndex=ids.indexOf(data.hero);roster();get('roster').showModal()};
+    get('openGallery').onclick=()=>{onPause();showGallery();get('gallery').showModal()};
     for(const id of ['roster','gallery']){
       const d=get(id);d.querySelector('.club-close').onclick=()=>d.close();d.addEventListener('close',pump);
     }
-    get('settings').addEventListener('close',pump);
+    get('venue').addEventListener('close',pump);
     get('readInfo').onclick=accept;get('discovery').addEventListener('cancel',e=>{e.preventDefault();accept()});
     carousel(get('roster'),[get('flagStage')],'prevHero','nextHero',roster);
     carousel(get('gallery'),[get('displayCase'),get('exhibits')],'prevExhibit','nextExhibit',moveGallery);
-    get('pickHero').onclick=()=>{const id=ids[heroIndex],changed=id!==data.hero;data.hero=id;save();get('pickPortrait').src=assets[id+'-hero'].src;get('roster').close();get('settings').close();if(changed)onPick(id)};
+    get('pickHero').onclick=()=>{const id=ids[heroIndex],changed=id!==data.hero;data.hero=id;save();get('roster').close();if(changed)onPick(id)};
   }
-  const paused=()=>['settings','result','gallery','roster','discovery'].some(id=>get(id).open);
+  const paused=()=>['venue','result','gallery','roster','discovery'].some(id=>get(id).open);
   const full=get('full'),root=document.documentElement;
   function syncFull(){const is=Boolean(document.fullscreenElement||document.webkitFullscreenElement||root.classList.contains('court-immersive'));full.setAttribute('aria-pressed',String(is));full.title=is?'Свернуть экран':'На весь экран';full.setAttribute('aria-label',full.title)}
   full.onclick=async()=>{try{
