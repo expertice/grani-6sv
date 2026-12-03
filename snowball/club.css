@@ -149,7 +149,7 @@ html.court-immersive,html.court-immersive body{height:100dvh;overflow:hidden}.co
 #courseLabel{font-weight:550}.court-tools a.round-btn{text-decoration:none}
 @media (orientation:landscape) and (max-height:530px){#toolButtons{max-height:calc(100dvh - 135px);overflow-y:auto;scrollbar-width:thin}}
 
-.duel-wordmark{position:absolute;left:var(--pad-left,8px);bottom:5px;width:clamp(64px,12vw,106px);height:auto;pointer-events:none;filter:drop-shadow(0 1px 2px #3a241a);opacity:.94}
+.duel-wordmark{position:absolute;left:50%;transform:translateX(-50%);bottom:5px;width:clamp(192px,36vw,318px);height:auto;pointer-events:none;filter:drop-shadow(0 1px 2px #3a241a);opacity:.94}
 dialog.trophy-dialog{padding:0;width:min(462px,94vw);max-width:96vw;max-height:calc(100dvh - 16px);color:#fff1cd;overflow:auto;background:#41220f;border-radius:6px;box-shadow:0 12px 48px #160c08aa;font-family:Georgia,'Times New Roman',serif}
 .trophy-dialog::backdrop{background:#10231ed1}
 .trophy-face{width:100%;position:relative;container-type:inline-size;background-repeat:no-repeat;background-size:100% 100%}
@@ -189,3 +189,22 @@ dialog.trophy-dialog{padding:0;width:min(462px,94vw);max-width:96vw;max-height:c
   .trophy-foot{background:none;border:0;padding:8px}.trophy-foot p{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.cabinet-dial i{transition:none}}
+
+.court-tools{top:auto;bottom:calc(35px + var(--pad-bottom));display:flex;flex-direction:column;align-items:flex-end;max-height:calc(100% - var(--pad-top) - var(--pad-bottom) - 112px);overflow:visible}
+#toolButtons,.tool-scroll{display:flex;flex-direction:column;align-items:flex-end;min-height:0;gap:3px}
+#toolButtons{max-height:none;overflow:visible}
+#toolButtons[hidden]{display:none}
+.tool-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.court-tools .round-btn{flex-shrink:0}
+.court-tools .court-exit{background:linear-gradient(145deg,#b03732,#772421);color:#fff3dc}
+#foldTools .icon{transform:rotate(180deg)}
+#foldTools[aria-expanded=false] .icon{transform:none}
+html.court-immersive .court{position:fixed;inset:0;max-width:none;width:100%;height:100%;height:100dvh;z-index:1}
+html.court-immersive .field{inset:0}
+html.court-immersive .duel-wordmark{bottom:calc(32px + var(--pad-bottom))}
+html.court-immersive .ticker{background:#113d2cde}
+@media (orientation:landscape) and (max-height:530px){
+ .court-tools{gap:2px;max-height:calc(100% - var(--pad-top) - var(--pad-bottom) - 90px)}
+ .court-tools .round-btn{width:36px;height:36px}
+ #toolButtons,.tool-scroll{gap:2px}
+}

@@ -24,6 +24,17 @@ const Arena = (() => {
     let y=clamp(Math.floor(start),0,floor);while(y<floor&&!solid(mask,col,y))y++;
     return y;
   }
+  // Match a sprite's painted footprint to the snow, including a freshly cut crater.
+  function support(mask,x,halfWidth){
+    const left=ground(mask,x-halfWidth),right=ground(mask,x+halfWidth);
+    const angle=Math.atan2(right-left,halfWidth*2),cos=Math.cos(angle),sin=Math.sin(angle);
+    let y=ground(mask,x);
+    for(let i=-2;i<=2;i++){
+      const along=i*halfWidth/2;
+      y=Math.max(y,ground(mask,x+along*cos)-along*sin);
+    }
+    return {y:y+1.6,angle,cos,sin};
+  }
   function crater(mask,cx,cy,radius){
     for(let y=Math.max(0,Math.floor(cy-radius));y<=Math.min(floor-1,Math.ceil(cy+radius));y++){
       const dx=Math.sqrt(Math.max(0,radius**2-(y-cy)**2));
@@ -290,7 +301,7 @@ const Arena = (() => {
     }}
     return {angle:clamp(best.angle+(random()-.5)*cfg.scatterAngle,8,78),power:clamp(best.power+(random()-.5)*cfg.scatterPower,12,maxPower)};
   }
-  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,birdFromBox,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
+  return {width,height,floor,gravity,warnOfSnowball,clamp,generate,solid,ground,support,surface,stride,walk,crater,grade,fall,slide,dodgeChance,throwDirection,shot,advance,upcomingContact,aimBot,makeFlyers,birdFromBox,flyPosition,dropFlyer,updateFlyers,retaliate,pursue,followRoute,returnToLane,botLevels};
 })();
 
 // Keep published match links opening the current court. The bird gallery and the current

@@ -349,6 +349,7 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     }else if(kind==='snow'){
       Arena.crater(mask,b.x,b.y,17+b.power*.33+(stats[players[turn].id].force-25)*.37);
       for(const a of players)a.y=Arena.ground(mask,a.x,a.y-1);
+      FieldKit.settle(fieldItems,mask);SnowGifts.settle(gifts,mask);
       paintSnow();playAt('snow',b.x);SnowFx.emit(particles,b.x,b.y,kind,b.power,b.dir);setStatus('Снежок разбил укрытие');
     }else setStatus('Снежок пролетел мимо');
     if(b.dodged&&kind!=='flyer')setStatus('Уворот! Снежок пролетел дальше');
@@ -472,7 +473,6 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
         const oldBox=gifts.boxes[0];SnowGifts.tick(gifts,dt,players,mask);
         if(!oldBox&&gifts.boxes[0])Club.discover(FieldKit.boxes[gifts.boxes[0].cell]);
       }
-      for(const p of fieldItems)p.foot=Arena.ground(mask,p.x);
       updateBirds(dt);
     }
     for(const [i,a] of players.entries()){updateFall(a,i,dt);if(mode!=='ending')advanceThrowPose(a,i)}
@@ -751,9 +751,10 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     SnowBackdrop.draw(ctx,back,seedPlace,camera,wideZoom(),matte);
     if(!matte&&left<0)drawSideExtension(false);
     if(!matte&&right>W)drawSideExtension(true);
+    SnowGifts.draw(ctx,gifts);FieldKit.draw(ctx,fieldItems,flightTime);
     ctx.drawImage(ink,0,0);
     for(const f of flyers)SnowBirds.drawOnSnow(ctx,f,flightTime,x=>Arena.ground(mask,x));
-    SnowGifts.draw(ctx,gifts);FieldKit.draw(ctx,fieldItems,flightTime);
+    
     const aim=mode==='aim'?aimingPose():null;
     const arc=aim&&aimingGuide()?guideArc(aim):[];
     if(arc.length>1){
@@ -823,8 +824,9 @@ const camera={width:1,height:1,dpr:1,x:W/2,y:H/2,zoom:1,view:'play'};
     ctx.save();ctx.beginPath();ctx.roundRect(x,y,cw,ch,9);ctx.clip();ctx.fillStyle=skyColors[seedPlace][1];ctx.fillRect(x,y,cw,ch);
     ctx.save();ctx.translate(x+cw/2,y+(ch+16)/2);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy);
     SnowBackdrop.draw(ctx,images['location-'+seedPlace],seedPlace,{x:cx,y:cy,width:cw,height:ch,zoom},Math.min(cw/W,ch/H),false);
+    SnowGifts.draw(ctx,gifts);FieldKit.draw(ctx,fieldItems,flightTime);
     ctx.drawImage(ink,0,0);drawSideExtension(false);drawSideExtension(true);
-    SnowGifts.draw(ctx,gifts);FieldKit.draw(ctx,fieldItems,flightTime);drawActor(victim,index);
+    drawActor(victim,index);
     SnowBirds.drawOnSnow(ctx,bird,flightTime,x=>Arena.ground(mask,x));SnowFx.draw(ctx,particles);ctx.restore();
     ctx.fillStyle='#153e31';ctx.fillRect(x,y,cw,17);ctx.fillStyle='#fff0c8';ctx.textAlign='left';ctx.textBaseline='middle';
     ctx.font='700 10px system-ui';ctx.fillText('Экшн-камера · Игрок-'+(index+1),x+7,y+9);

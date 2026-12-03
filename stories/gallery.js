@@ -38,7 +38,6 @@
     stopVideo();
     const item = items[active];
     get('poster').src = item.poster;
-    get('viewer').style.backgroundImage = 'url("' + item.poster + '")';
     get('storyTitle').textContent = item.title;
     pull.hidden = !item.description;
     pull.setAttribute('aria-label', 'Открыть ящик с подсказкой к истории «' + item.title + '»');

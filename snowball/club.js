@@ -30,8 +30,8 @@ const Club=(()=>{
   }
   function illustration(id){
     const art=FieldKit.items[id].art,el=document.createElement('span');el.className='item-art';el.setAttribute('aria-hidden','true');
-    if(typeof art==='number'){el.style.aspectRatio='1';el.style.backgroundImage='url(art/exhibits.png)';el.style.backgroundSize='300% 300%';el.style.backgroundPosition=(art%3)*50+'% '+Math.floor(art/3)*50+'%'}
-    else if(/^w\d$/.test(art)){const i=+art[1];el.style.backgroundImage='url(winter-props.png)';el.style.backgroundSize='300% 200%';el.style.backgroundPosition=i%3*50+'% '+Math.floor(i/3)*100+'%';el.style.aspectRatio='1'}
+    if(typeof art==='number'){el.style.aspectRatio='1';el.style.backgroundImage='url('+FieldKit.atlasURL+')';el.style.backgroundSize='300% 300%';el.style.backgroundPosition=(art%3)*50+'% '+Math.floor(art/3)*50+'%'}
+    else if(/^w\d$/.test(art)){const i=+art[1];el.style.backgroundImage='url('+SnowGifts.atlasURL+')';el.style.backgroundSize='300% 200%';el.style.backgroundPosition=i%3*50+'% '+Math.floor(i/3)*100+'%';el.style.aspectRatio='1'}
     else{
       if(!atlasCache[id]){const c=document.createElement('canvas');c.width=360;c.height=256;const g=c.getContext('2d');g.scale(2,2);const z=118/SnowBirds.types[id].size;g.scale(z,z);SnowBirds.drawOnSnow(g,{species:id,x:90/z,y:86/z,state:'flying',wave:300,phase:.7,fear:0,facing:1},.06,()=>200);atlasCache[id]=c.toDataURL()}
       el.style.backgroundImage='url('+atlasCache[id]+')';
@@ -173,12 +173,15 @@ const Club=(()=>{
   }
   const paused=()=>['venue','briefing','result','gallery','roster','discovery'].some(id=>get(id).open);
   const full=get('full'),root=document.documentElement;
-  function syncFull(){const is=Boolean(document.fullscreenElement||document.webkitFullscreenElement||root.classList.contains('court-immersive'));full.setAttribute('aria-pressed',String(is));full.title=is?'Свернуть экран':'На весь экран';full.setAttribute('aria-label',full.title)}
-  full.onclick=async()=>{try{
-    if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-    else if(root.requestFullscreen||root.webkitRequestFullscreen)await (root.requestFullscreen||root.webkitRequestFullscreen).call(root);
-    else{root.classList.toggle('court-immersive');get('status').textContent=root.classList.contains('court-immersive')?'Экран развёрнут в пределах браузера':'Обычный экран'}
-  }catch{get('status').textContent='Браузер ограничил полноэкранный режим'}syncFull()};
-  document.addEventListener('fullscreenchange',syncFull);document.addEventListener('webkitfullscreenchange',syncFull);
+  function setImmersive(on){
+    root.classList.toggle('court-immersive',on);
+    full.setAttribute('aria-pressed',String(on));
+    full.title=on?'Свернуть экран':'На весь экран';
+    full.setAttribute('aria-label',full.title);
+  }
+  full.onclick=()=>setImmersive(!root.classList.contains('court-immersive'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&root.classList.contains('court-immersive')&&!document.querySelector('dialog[open]'))setImmersive(false);
+  });
   return {data,save,stats,ids,botHero,illustration,discover,install,paused,pump};
 })();

@@ -73,8 +73,8 @@ button{cursor:pointer}a{text-decoration:none}a:focus-visible,button:focus-visibl
 .gallery-head{display:flex;justify-content:center;align-items:center;gap:4%;padding:4px 4% 4px 16%}
 .gallery-wordmark{display:block;width:40%;max-width:145px;height:auto;filter:drop-shadow(0 1px 2px #190e07)}
 .gallery-head h1{font-size:clamp(23px,6.8cqw,42px);margin:0}
-.viewer .poster{object-fit:contain;backdrop-filter:blur(16px);background:#20140d66}
-.viewer{background-position:center;background-size:cover}
+.viewer{aspect-ratio:16/9}
+.viewer .poster{object-fit:cover}
 #cinema{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;background:#080908;color:#f9edcf}
 #cinema::backdrop{background:#080908}
 #cinemaScreen{position:relative;width:100%;height:100%;background:#080908}
