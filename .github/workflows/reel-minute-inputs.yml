@@ -1,0 +1,26 @@
+name: Capture portrait game footage
+on:
+  push:
+    branches: [production/reel-minute-inputs]
+    paths: ['production/reel/capture-minute.cjs', '.github/workflows/reel-minute-inputs.yml']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm install --prefix /tmp/reel-capture playwright@1.56.1
+          /tmp/reel-capture/node_modules/.bin/playwright install --with-deps chromium
+      - run: node production/reel/capture-minute.cjs
+        env:
+          NODE_PATH: /tmp/reel-capture/node_modules
+      - name: Save public interface frames on the production branch
+        run: |
+          git config user.name "Reel capture"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- production/reel/minute-frames
+          git commit -m "Capture live interface states and a snowball flight"
+          git push origin HEAD:refs/heads/production/reel-minute-inputs
