@@ -41,6 +41,10 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
       },group);
       await fs.writeFile(path.join(target,'live'+i+'.jpg'),Buffer.from(jpg,'base64'));
     }
+    const {execFileSync}=require('node:child_process');
+    for(const [key,file,begin] of [['roses','17150188456625',1.2],['camp','18278669486769',4.2]]){
+      execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y','-ss',String(begin),'-i',path.join(root,'stories/media',file+'.mp4'),'-t','3','-vf','fps=16,scale=416:240:force_original_aspect_ratio=increase,crop=416:240,tile=4x2','-frames:v','6','-start_number','0','-q:v','3',path.join(target,key+'%d.jpg')]);
+    }
     await fs.writeFile(path.join(target,'capture.json'),JSON.stringify({scroll,shots:72,sourceFps:18,viewport:[432,768]}));
   }finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
