@@ -4,11 +4,19 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#172e24"><title>Ёлка пятёрок · Лицей № 226</title>
   <link rel="preload" as="image" href="festival/welcome.jpg">
-  <link rel="stylesheet" href="festival/festival.css?v=tree2">
+  <link rel="stylesheet" href="festival/festival.css?v=teacher9">
 </head>
 <body class="welcome-page">
   <main class="welcome">
-    <img class="welcome-art" src="festival/welcome.jpg" fetchpriority="high" alt="Учительница приветствует гостей у ёлки. В стеклянном шаре виден оранжевый фасад лицея № 226 с двумя круглыми окнами.">
+    <div class="welcome-scene">
+      <div class="portrait-plate">
+        <img class="welcome-art" src="festival/welcome.jpg" fetchpriority="high" alt="Учительница приветствует гостей у ёлки. В стеклянном шаре виден оранжевый фасад лицея № 226 с двумя круглыми окнами.">
+        <button id="openTeacherLetter" class="teacher-envelope" type="button" aria-label="Прочитать письмо Ирины Николаевны" aria-haspopup="dialog" aria-controls="teacherLetter" hidden>
+          <span class="letter-paper" aria-hidden="true"><span class="letter-stamp">6сВ</span></span>
+        </button>
+        <div class="welcome-hand" aria-hidden="true"></div>
+      </div>
+    </div>
     <header class="masthead">
       <!-- Gold mask from https://226school.ru/stessa/templates/2020/img/new_logo.png -->
       <span class="school-mark" role="img" aria-label="Лицей № 226"></span>
@@ -19,5 +27,38 @@
       <a class="enamel pine" href="snowball/play.html?v=fieldArt6">Приключения</a>
     </nav>
   </main>
+  <dialog id="teacherLetter" class="teacher-letter" aria-labelledby="teacherLetterTitle">
+    <button class="drawer-close" type="button" aria-label="Закрыть письмо">×</button>
+    <article class="letter-scroll">
+      <h2 id="teacherLetterTitle" tabindex="-1">Пять пятёрок для моего 6сВ</h2>
+      <p>Дорогие мои шестиклассники! Пересмотрела наши видео и подумала, какие пятёрки я повесила бы на нашу ёлку. Получилось ровно пять.</p>
+      <ol class="teacher-memories">
+        <li><h3>По розе от каждого</h3>
+          <p>Вы подходили ко мне по одному, и с каждой белой розой букет становился всё больше. В тот день я почувствовала себя вашей классной мамой. Первая пятёрка — за тепло, с которым вы меня приняли.</p></li>
+        <li><h3>В лагерь всем классом</h3>
+          <p>В учебном лагере вы с таким азартом разбирались с заданиями! А стоило начаться перемене, как вы уже танцевали. Ставлю пятёрку за любознательность. Откуда у вас ещё и силы на танцы?</p></li>
+        <li><h3>Швабра вместо мела</h3>
+          <p>Как приятно поднять глаза и увидеть, что у доски уже орудуют шваброй. А я ещё даже не попросила помочь! Вот за такую заботу ставлю пятёрку.</p></li>
+        <li><h3>Мамы, это вам!</h3>
+          <p>В День матери на сцену вышли несколько ребят, а поздравление прозвучало от всего класса. Пятёрка за то, что вы нашли свой способ сказать каждой маме «люблю».</p></li>
+        <li><h3>Денис, ты скоро?</h3>
+          <p>Денис ушёл «на минутку», а у двери его ждёт весь класс. Мне нравится, что вы умеете по-доброму посмеяться и над собой. За чувство юмора — пятёрка. А про минутку я вам ещё напомню!</p></li>
+      </ol>
+      <p class="teacher-signature">Ваша Ирина Николаевна</p>
+    </article>
+  </dialog>
+  <script>
+    const envelope = document.getElementById('openTeacherLetter');
+    const letter = document.getElementById('teacherLetter');
+    envelope.hidden = false;
+    envelope.addEventListener('click', () => {
+      letter.showModal();
+      letter.querySelector('article').scrollTop = 0;
+      document.getElementById('teacherLetterTitle').focus({preventScroll: true});
+    });
+    letter.querySelector('button').addEventListener('click', () => letter.close());
+    letter.addEventListener('click', event => { if (event.target === letter) letter.close(); });
+    letter.addEventListener('close', () => envelope.focus({preventScroll: true}));
+  </script>
 </body>
 </html>
