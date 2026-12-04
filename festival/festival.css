@@ -95,22 +95,33 @@ button{cursor:pointer}a{text-decoration:none}a:focus-visible,button:focus-visibl
 .welcome-scene{position:absolute;inset:0;overflow:hidden;container-type:size;z-index:-2}
 .portrait-plate{position:absolute;left:50%;top:49%;width:max(100cqw,56.2852cqh);aspect-ratio:900/1599;transform:translate(-50%,-49%)}
 .welcome-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.portrait-masks{position:absolute;pointer-events:none}
-.envelope-plane{position:absolute;inset:0;pointer-events:none}
-.teacher-envelope{position:absolute;left:47.7%;bottom:41%;width:28.2%;pointer-events:auto;aspect-ratio:1.55;border:0;padding:0;background:transparent;border-radius:4px}
-.teacher-envelope::after{content:"";position:absolute;inset:-6px}
-.teacher-envelope .letter-paper{inset:0;box-shadow:0 1px 3px #714b2d42,inset 0 0 6px #b58b4f77;transform:perspective(460px) rotateZ(-7deg) rotateY(-12deg) rotateX(51deg);transform-origin:65% 96%}
-.teacher-envelope .letter-stamp{font-size:clamp(12px,3.2cqw,18px)}
+/* The four corners follow the approved tracing on the 900 × 1599 portrait.
+   Keep the button in the portrait plane and animate only the paper inside it. */
+.teacher-envelope{
+ position:absolute;z-index:1;left:40.579466%;top:50.587155%;width:24.261603%;height:8.806928%;
+ padding:0;border:0;border-radius:2px;background:transparent;
+ transform-origin:0 0;transform:matrix(1,-.07246377,.04494382,1,0,0)
+}
+.teacher-envelope::after{content:"";position:absolute;inset:-5px}
+.teacher-envelope .letter-paper{
+ inset:0;aspect-ratio:auto;box-shadow:0 1px 3px #714b2d42,inset 0 0 6px #b58b4f77;
+ transform:none;transform-origin:83% 92%
+}
+.teacher-hand{
+ position:absolute;z-index:2;left:47.888889%;top:54.971857%;width:26.555556%;height:9.693558%;
+ pointer-events:none;user-select:none
+}
+.teacher-envelope .letter-stamp{font-size:clamp(10px,2.7cqw,17px)}
 .teacher-envelope:hover .letter-paper,.teacher-envelope:focus-visible .letter-paper{filter:brightness(1.09)}
 @media(prefers-reduced-motion:no-preference){
  .teacher-envelope .letter-paper{animation:teacher-peek 2.45s ease-in-out infinite}
  .teacher-envelope:is(:hover,:focus-visible) .letter-paper{animation-play-state:paused}
  @keyframes teacher-peek{
-  0%,80%,100%{transform:perspective(460px) rotateZ(-7deg) rotateY(-12deg) rotateX(52deg)}
-  20%{transform:perspective(460px) rotateZ(-9deg) rotateY(-16deg) rotateX(27deg)}
-  36%{transform:perspective(460px) rotateZ(-5deg) rotateY(-6deg) rotateX(61deg)}
-  51%{transform:perspective(460px) rotateZ(-8deg) rotateY(-13deg) rotateX(36deg)}
-  66%{transform:perspective(460px) rotateZ(-6deg) rotateY(-10deg) rotateX(55deg)}
+  0%,79%,100%{transform:none}
+  18%{transform:rotate(-2.2deg) skewY(-.8deg) scaleY(.966)}
+  33%{transform:rotate(1.6deg) skewY(.65deg) scaleY(1.013)}
+  48%{transform:rotate(-1.35deg) skewY(-.5deg) scaleY(.983)}
+  63%{transform:rotate(.7deg) skewY(.25deg) scaleY(1.005)}
  }
 }
 html:has(#teacherLetter[open]){overflow:hidden}
