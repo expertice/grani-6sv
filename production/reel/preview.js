@@ -59,7 +59,7 @@
       const useCodecs=window.VideoEncoder&&window.AudioEncoder&&(await VideoEncoder.isConfigSupported(v)).supported&&(await AudioEncoder.isConfigSupported(a)).supported;
       let blob;if(useCodecs){try{blob=await offline(sound,v,a)}catch{blob=await live(sound,ctx)}}else blob=await live(sound,ctx);
       if(previousURL)URL.revokeObjectURL(previousURL);previousURL=URL.createObjectURL(blob);out.src=previousURL;out.hidden=false;
-      const link=document.createElement('a');link.href=previousURL;link.download='Elka-6sv-Reel.'+(blob.type.includes('mp4')?'mp4':'webm');link.textContent='Сохранить видео';link.id='downloadReel';document.querySelector('#downloadReel')?.remove();button.parentNode.append(link);status.textContent='Готово · '+(marks?'Teenagers':'игровые звуки');
+      const link=document.createElement('a');link.href=previousURL;link.download=(marks?'Elka-6sv-Teenagers':'Elka-6sv-Game-Sound')+'.'+(blob.type.includes('mp4')?'mp4':'webm');link.textContent='Сохранить видео';link.id='downloadReel';document.querySelector('#downloadReel')?.remove();button.parentNode.append(link);status.textContent='Готово · '+(marks?'Teenagers · припев с '+marks.chorus.toFixed(2)+' с':'игровые звуки');
     }catch(e){status.textContent=e.message;console.error(e)}finally{if(ctx)await ctx.close();setBusy(false)}
   }
   Reel.ready.then(()=>{status.textContent='35 секунд · 9:16';setBusy(false);play.onclick=show;button.onclick=exportFilm}).catch(e=>{status.textContent='Ошибка загрузки: '+e.message;console.error(e)});

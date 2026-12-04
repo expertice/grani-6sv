@@ -158,5 +158,5 @@ const Reel = (() => {
     }
     draw(0)
   }
-  return {canvas,draw,duration,ready:load()};
+  return {canvas,draw,duration,ready:load(),setScreen(key,bitmap){screens[key]=bitmap}};
 })();
