@@ -4,17 +4,28 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#172e24"><title>Ёлка пятёрок · Лицей № 226</title>
   <link rel="preload" as="image" href="festival/welcome.jpg">
-  <link rel="stylesheet" href="festival/festival.css?v=teacher9">
+  <link rel="stylesheet" href="festival/festival.css?v=globe10">
+  <script defer src="stories/catalog.js?v=camp8"></script>
+  <script defer src="festival/story-globe.js?v=globe10"></script>
 </head>
 <body class="welcome-page">
   <main class="welcome">
     <div class="welcome-scene">
       <div class="portrait-plate">
-        <img class="welcome-art" src="festival/welcome.jpg" fetchpriority="high" alt="Учительница приветствует гостей у ёлки. В стеклянном шаре виден оранжевый фасад лицея № 226 с двумя круглыми окнами.">
-        <button id="openTeacherLetter" class="teacher-envelope" type="button" aria-label="Прочитать письмо Ирины Николаевны" aria-haspopup="dialog" aria-controls="teacherLetter" hidden>
-          <span class="letter-paper" aria-hidden="true"><span class="letter-stamp">6сВ</span></span>
-        </button>
-        <div class="welcome-hand" aria-hidden="true"></div>
+        <img class="welcome-art" src="festival/welcome.jpg" fetchpriority="high" alt="Учительница приветствует гостей у ёлки. В стеклянном шаре виден лицей № 226, затем в нём сменяются обложки пяти историй класса.">
+        <div class="story-globe" aria-hidden="true">
+          <div class="globe-window"><div id="globeFilm" class="globe-film"><div class="globe-frame globe-school"></div></div></div>
+        </div>
+        <svg class="portrait-masks" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs><clipPath id="aroundTeacherHand" clipPathUnits="objectBoundingBox">
+            <path clip-rule="evenodd" d="M0 0H1V1H0Z M0.585833 0.554878L0.590833 0.554878L0.592500 0.555816L0.596389 0.556129L0.606667 0.559412L0.609722 0.559256L0.613611 0.560819L0.617500 0.561132L0.622500 0.562695L0.629167 0.563321L0.633056 0.563008L0.640278 0.564572L0.646389 0.564884L0.658889 0.569106L0.661389 0.570826L0.665278 0.571138L0.672222 0.573483L0.675833 0.575829L0.678611 0.576141L0.680000 0.577236L0.681111 0.577236L0.686944 0.585210L0.690000 0.587867L0.692222 0.588493L0.692222 0.589118L0.706667 0.594121L0.710000 0.596623L0.715556 0.598499L0.718056 0.600844L0.721111 0.601626L0.722222 0.602877L0.726667 0.604128L0.727778 0.605378L0.731944 0.606785L0.733056 0.608036L0.733333 0.611632L0.730833 0.618355L0.724167 0.628987L0.712778 0.643215L0.711389 0.643371L0.708889 0.642276L0.706667 0.639775L0.705556 0.639775L0.705556 0.639149L0.704444 0.639149L0.704444 0.638524L0.703333 0.638524L0.703333 0.637899L0.702222 0.637899L0.702222 0.637273L0.701111 0.637273L0.697778 0.634772L0.696667 0.634772L0.696667 0.634146L0.695556 0.634146L0.694167 0.632427L0.689722 0.629925L0.683056 0.627423L0.678889 0.626642L0.675556 0.625391L0.674444 0.624140L0.667500 0.621795L0.658889 0.620388L0.641111 0.620388L0.620000 0.618512L0.601389 0.618981L0.590833 0.616166L0.571389 0.613977L0.560833 0.611789L0.554722 0.611476L0.536944 0.608349L0.535278 0.607411L0.524167 0.604909L0.519167 0.604597L0.503056 0.601782L0.492500 0.601470L0.490556 0.600688L0.490278 0.596779L0.492222 0.595997L0.492222 0.595372L0.501944 0.593340L0.503333 0.592245L0.513611 0.589275L0.527778 0.589431L0.529167 0.588649L0.530833 0.588649L0.533333 0.589431L0.541111 0.587867L0.548889 0.588493L0.553333 0.587867L0.563056 0.587711L0.571111 0.586617L0.578889 0.586929L0.584167 0.586460L0.591944 0.585210L0.593611 0.584271L0.604722 0.583021L0.608889 0.583177L0.612778 0.581301L0.616667 0.580363L0.616667 0.579737L0.621944 0.578330L0.623333 0.576610L0.621944 0.574891L0.599167 0.570826L0.586944 0.566448L0.584444 0.563477L0.582500 0.562695L0.581111 0.560350L0.581667 0.556285Z"/>
+          </clipPath></defs>
+        </svg>
+        <div class="envelope-plane" style="clip-path:url(#aroundTeacherHand)">
+          <button id="openTeacherLetter" class="teacher-envelope" type="button" aria-label="Прочитать письмо Ирины Николаевны" aria-haspopup="dialog" aria-controls="teacherLetter" hidden>
+            <span class="letter-paper" aria-hidden="true"><span class="letter-stamp">6сВ</span></span>
+          </button>
+        </div>
       </div>
     </div>
     <header class="masthead">

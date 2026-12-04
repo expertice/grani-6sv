@@ -94,12 +94,13 @@ button{cursor:pointer}a{text-decoration:none}a:focus-visible,button:focus-visibl
 /* The envelope and foreground fingers share the coordinates of the original portrait. */
 .welcome-scene{position:absolute;inset:0;overflow:hidden;container-type:size;z-index:-2}
 .portrait-plate{position:absolute;left:50%;top:49%;width:max(100cqw,56.2852cqh);aspect-ratio:900/1599;transform:translate(-50%,-49%)}
-.welcome-art,.welcome-hand{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.welcome-hand{background:url(welcome.jpg) center/100% 100% no-repeat;clip-path:polygon(48.5% 59.9%,49.1% 59.2%,52.3% 58.8%,55.5% 58.5%,58.9% 57.8%,58.5% 57.4%,57.8% 57.1%,57.7% 56.3%,58.0% 55.4%,58.8% 55.5%,61.3% 56.3%,63.6% 56.7%,66% 57.7%,69.5% 60.5%,68.5% 63.3%,62.8% 62.3%,57% 61.4%,52% 61%,49.3% 60.5%)}
-.teacher-envelope{position:absolute;left:50%;bottom:40.45%;width:18.9%;aspect-ratio:1.55;border:0;padding:0;background:transparent;border-radius:4px}
+.welcome-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.portrait-masks{position:absolute;pointer-events:none}
+.envelope-plane{position:absolute;inset:0;pointer-events:none}
+.teacher-envelope{position:absolute;left:50.5%;bottom:40.45%;width:28.2%;pointer-events:auto;aspect-ratio:1.55;border:0;padding:0;background:transparent;border-radius:4px}
 .teacher-envelope::after{content:"";position:absolute;inset:-6px}
-.teacher-envelope .letter-paper{inset:0;transform:rotate(-10deg);transform-origin:74% 88%}
-.teacher-envelope .letter-stamp{font-size:clamp(10px,2.4cqw,14px)}
+.teacher-envelope .letter-paper{inset:0;box-shadow:0 1px 3px #714b2d42,inset 0 0 6px #b58b4f77;transform:rotate(-10deg);transform-origin:74% 88%}
+.teacher-envelope .letter-stamp{font-size:clamp(12px,3.2cqw,18px)}
 .teacher-envelope:hover .letter-paper,.teacher-envelope:focus-visible .letter-paper{filter:brightness(1.09)}
 @media(prefers-reduced-motion:no-preference){
  .teacher-envelope .letter-paper{animation:teacher-peek 3.6s ease-in-out infinite}
@@ -127,3 +128,13 @@ html:has(#teacherLetter[open]){overflow:hidden}
  .teacher-letter[open]{transform-origin:50% 70%;animation:unfold-letter .3s ease-out}
  @keyframes unfold-letter{from{transform:translateY(14px) perspective(650px) rotateX(-10deg) scale(.96);opacity:.2}}
 }
+
+/* The glass is registered to the 900 × 1599 welcome portrait. Its rim and bow stay in the photograph. */
+.story-globe{position:absolute;left:3%;top:37.08568%;width:46%;height:25.7661%;pointer-events:none}
+.globe-window{position:absolute;inset:0;overflow:hidden;border-radius:50%;mask-image:radial-gradient(ellipse closest-side,#000 76%,#000f 84%,#000e 90%,#0008 96%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse closest-side,#000 76%,#000f 84%,#000e 90%,#0008 96%,transparent 100%)}
+.globe-film{display:flex;width:100%;height:100%}
+.globe-frame{position:relative;flex:0 0 100%;height:100%;overflow:hidden}
+.globe-school{background:url(welcome.jpg) 5.55556% 49.9579% / 217.3913% 388.1068% no-repeat}
+.globe-still::before{content:"";position:absolute;inset:-4%;background:var(--cover) center/cover no-repeat;filter:blur(6px)}
+.globe-still img{position:absolute;left:0;top:10%;width:100%;height:80%;object-fit:cover;mask-image:linear-gradient(transparent,#000 13%,#000 89%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 13%,#000 89%,transparent)}
+.story-globe::after{content:"";position:absolute;inset:2%;border-radius:50%;background:radial-gradient(ellipse at 29% 15%,#fff5d75c 0%,transparent 18%),radial-gradient(ellipse at 50% 42%,transparent 51%,#9353221c 81%,#ffe4a33b 95%,transparent);pointer-events:none}
